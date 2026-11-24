@@ -12,3 +12,6 @@ coverage.*
 .env
 .idea/
 .vscode/
+
+# Sauvegardes des valeurs d'origine du calculateur
+sauvegardes/
