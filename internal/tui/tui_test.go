@@ -59,7 +59,7 @@ func TestParcoursReglage(t *testing.T) {
 	}
 	m = touche(t, m, "+")
 	m = touche(t, m, "+")
-	if v.Consigne() != 920 || m.reglage.Actuel != 920 {
+	if v.Consigne() != 840 || m.reglage.Actuel != 840 {
 		t.Errorf("consigne %d, actuel %d : %v", v.Consigne(), m.reglage.Actuel, m.journal)
 	}
 	m = touche(t, m, "o")

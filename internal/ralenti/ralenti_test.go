@@ -24,8 +24,9 @@ func TestPaliers(t *testing.T) {
 		depuis, cible int
 		attendu       []int
 	}{
-		{820, 950, []int{870, 920, 950}},
-		{920, 820, []int{870, 820}},
+		{820, 860, []int{830, 840, 850, 860}},
+		{820, 835, []int{830, 835}},
+		{850, 820, []int{840, 830, 820}},
 		{870, 870, nil},
 	}
 	for _, c := range cas {

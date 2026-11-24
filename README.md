@@ -18,7 +18,7 @@ make build
 ```
 
 Touches : `p` ouvre la session et sauvegarde la valeur d'origine, `+` / `-`
-montent ou descendent d'un palier de 50 tr/min, `o` revient à l'origine, `d` lit
+montent ou descendent d'un palier de 10 tr/min, `o` revient à l'origine, `d` lit
 les défauts, `e` les efface, `q` quitte.
 
 ## Garde-fous avant écriture

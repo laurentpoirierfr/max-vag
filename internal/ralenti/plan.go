@@ -8,7 +8,7 @@ import "fmt"
 // Bornes du plan.
 const (
 	HausseMaxDefaut = 150 // tr/min au-dessus de l'origine
-	PalierDefaut    = 50  // tr/min
+	PalierDefaut    = 10  // tr/min
 	HausseMaxLimite = 200
 	PalierLimite    = 50
 )
