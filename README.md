@@ -21,6 +21,37 @@ Touches : `p` ouvre la session et sauvegarde la valeur d'origine, `+` / `-`
 montent ou descendent d'un palier de 10 tr/min, `o` revient à l'origine, `d` lit
 les défauts, `e` les efface, `q` quitte.
 
+## Matériel à acheter pour le vrai véhicule
+
+Pour l'instant tout est simulé. Pour brancher max-vag sur le T5, il faut un
+boîtier OBD à puce STN (gamme OBDLink) et, si le calculateur répond en ligne K
+avec le protocole propre à VAG, un câble KKL. Les prix sont indicatifs et non
+vérifiés ; les liens marchands changent souvent.
+
+| Matériel | Rôle | Prix indicatif | Liens |
+| --- | --- | --- | --- |
+| **OBDLink EX** (USB), conseillé avec un PC portable | CAN et ligne K standard (ISO 14230-4, ISO 9141-2), branché en USB : pas d'appairage Bluetooth | 60 à 80 € | [fiche OBDLink EX](https://scantool.net/obdlink-ex/) |
+| ou **OBDLink MX+** (Bluetooth) | mêmes protocoles, sans fil, utilisable plus tard depuis un téléphone | 100 à 140 € | [page officielle](https://www.obdlink.com/products/obdlink-mxp/) |
+| **Câble KKL « VAG 409.1 » à puce FTDI FT232RL**, sans commutateur | ligne K en KWP1281 et KWP2000 propres à VAG, que les OBDLink ne gèrent pas | 15 à 25 € | [exemple d'annonce](https://www.manomano.de/p/vag-kkl-409-usb-schnittstelle-fur-volkswagen-4091-diagnosekabel-ft232rl-chip-217135617) |
+| Mainteneur de charge 12 V, 5 A ou plus | garder la tension au-dessus de 12,2 V pendant les sessions longues | 40 à 60 € | toute marque |
+| Rallonge OBD 16 broches mâle-femelle | travailler sans tordre le connecteur sous le volant | 10 € | toute marque |
+
+Comparatif officiel des protocoles par modèle OBDLink :
+[tableau de compatibilité](https://support.obdlink.com/support/solutions/articles/43000713351).
+
+À vérifier avant d'acheter :
+
+- **Le câble KKL** : exiger une puce FTDI FT232RL. Des variantes à puce CH340
+  sont vendues sous le même nom, et ce câble ne fait pas de CAN.
+- **L'ordre d'achat** : commencer par l'OBDLink. Le câble KKL ne sert que si
+  le premier scan montre que le calculateur moteur répond en ligne K VAG.
+- **À éviter** : les clones ELM327 « v1.5 » ou « v2.1 » à 10 €, peu fiables sur
+  les en-têtes CAN et les trames longues.
+
+Sous Linux, l'OBDLink EX et le câble KKL apparaissent normalement comme un port série
+(`/dev/ttyUSB0` ou voisin) ; l'OBDLink MX+ s'appaire en Bluetooth puis se lie à
+`/dev/rfcomm0`. Ces transports réels restent à écrire dans `internal/transport`.
+
 ## Garde-fous avant écriture
 
 Une consigne n'est écrite que si : véhicule à l'arrêt, tension ≥ 12,2 V, moteur
