@@ -23,16 +23,17 @@ les défauts, `e` les efface, `q` quitte.
 
 ## Matériel à acheter pour le vrai véhicule
 
-Pour l'instant tout est simulé. Pour brancher max-vag sur le T5, il faut un
-boîtier OBD à puce STN (gamme OBDLink) et, si le calculateur répond en ligne K
-avec le protocole propre à VAG, un câble KKL. Les prix sont indicatifs et non
+Pour l'instant tout est simulé. **Boîtier retenu : OBDMONSTER MS-327** (USB,
+ELM327 v1.5). Un câble KKL ne s'ajoutera que si le calculateur répond en ligne K
+avec le protocole propre à VAG (KWP1281). Les OBDLink restent les alternatives
+plus robustes. Les prix sont indicatifs et non
 vérifiés ; les liens marchands changent souvent.
 
 | Matériel | Rôle | Prix indicatif | Liens |
 | --- | --- | --- | --- |
 | **OBDLink EX** (USB), conseillé avec un PC portable | CAN et ligne K standard (ISO 14230-4, ISO 9141-2), branché en USB : pas d'appairage Bluetooth | 60 à 80 € | [fiche OBDLink EX](https://scantool.net/obdlink-ex/) |
 | ou **OBDLink MX+** (Bluetooth) | mêmes protocoles, sans fil, utilisable plus tard depuis un téléphone | 100 à 140 € | [page officielle](https://www.obdlink.com/products/obdlink-mxp/) |
-| ou **OBDMONSTER MS-327** (USB), option économique | clone ELM327 v1.5 sur puce PIC18F25K80 : CAN et ligne K standard en lecture ; conçu pour les Ford (commutateur MS-CAN inutile sur le T5, le laisser sur HS-CAN) | non relevé | [fiche Amazon.fr](https://amazon.fr/SNUNGPHIR-MS-327-Scanner-FORScan-Adapter-ELMconfig-Diagnosis/dp/B083FML519) |
+| **OBDMONSTER MS-327** (USB), **choix retenu** | clone ELM327 v1.5 sur puce PIC18F25K80 : CAN et ligne K standard en lecture ; conçu pour les Ford (commutateur MS-CAN inutile sur le T5, le laisser sur HS-CAN) | non relevé | [fiche Amazon.fr](https://amazon.fr/SNUNGPHIR-MS-327-Scanner-FORScan-Adapter-ELMconfig-Diagnosis/dp/B083FML519) |
 | **Câble KKL « VAG 409.1 » à puce FTDI FT232RL**, sans commutateur | ligne K en KWP1281 et KWP2000 propres à VAG, que les OBDLink ne gèrent pas | 15 à 25 € | [exemple d'annonce](https://www.manomano.de/p/vag-kkl-409-usb-schnittstelle-fur-volkswagen-4091-diagnosekabel-ft232rl-chip-217135617) |
 | Mainteneur de charge 12 V, 5 A ou plus | garder la tension au-dessus de 12,2 V pendant les sessions longues | 40 à 60 € | toute marque |
 | Rallonge OBD 16 broches mâle-femelle | travailler sans tordre le connecteur sous le volant | 10 € | toute marque |
@@ -44,7 +45,7 @@ Comparatif officiel des protocoles par modèle OBDLink :
 
 - **Le câble KKL** : exiger une puce FTDI FT232RL. Des variantes à puce CH340
   sont vendues sous le même nom, et ce câble ne fait pas de CAN.
-- **L'ordre d'achat** : commencer par l'OBDLink. Le câble KKL ne sert que si
+- **L'ordre d'achat** : commencer par le boîtier. Le câble KKL ne sert que si
   le premier scan montre que le calculateur moteur répond en ligne K VAG.
 - **L'OBDMONSTER MS-327** : suffisant pour les phases 1 et 2 (lecture,
   identification du calculateur). Moins éprouvé qu'un OBDLink pour les
