@@ -305,7 +305,7 @@ func (m Modele) View() tea.View {
 	if m.connecte {
 		etat = bon.Render("connecté") + discret.Render(" · "+m.interf)
 	}
-	entete := titre.Render("max-vag") + discret.Render(" · T5 1.9 TDI · boîtier simulé · ") + etat
+	entete := titre.Render("max-vag") + discret.Render(" · T5 1.9 TDI 85 ch (AXC) · boîtier simulé · ") + etat
 
 	val := func(format string, v any) string {
 		if !m.aMesures {

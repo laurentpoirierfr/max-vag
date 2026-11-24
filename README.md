@@ -1,7 +1,7 @@
 # max-vag
 
 Diagnostic OBD en terminal (Bubble Tea) pour un VW Transporter T5 de 2005,
-moteur 1.9 TDI, calculateur Bosch EDC16. Objectif premier : relever le ralenti
+moteur 1.9 TDI 85 ch (code AXC), calculateur Bosch EDC16. Objectif premier : relever le ralenti
 par paliers pour réduire les vibrations après le montage d'un volant monomasse.
 
 Le boîtier OBD (ELM327 / OBDLink) et le véhicule sont **entièrement simulés**

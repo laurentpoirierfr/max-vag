@@ -1,5 +1,5 @@
 // Package simu simule l'intégralité du matériel externe : le boîtier OBD à
-// puce ELM327 et, derrière lui, le moteur 1.9 TDI d'un Transporter T5 de 2005
+// puce ELM327 et, derrière lui, le moteur 1.9 TDI 85 ch (AXC) d'un T5 de 2005
 // avec son calculateur Bosch EDC16.
 //
 // Les encodages des blocs de mesure, le canal d'adaptation du ralenti et le
