@@ -1,0 +1,68 @@
+{
+  // Le boîtier OBD et le véhicule sont simulés dans le même processus que
+  // l'application : chaque configuration lance donc le simulateur et max-vag.
+  // L'interface Bubble Tea a besoin d'un vrai terminal : integratedTerminal.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "max-vag · moteur chaud (réglage permis)",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "args": ["-liquide", "85", "-graine", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "max-vag · moteur froid (garde-fou température)",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "args": ["-liquide", "25", "-graine", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "max-vag · boîtier lent (latence 300 ms)",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "args": ["-liquide", "85", "-latence", "300ms", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "max-vag · mauvais code d'accès",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "args": ["-liquide", "85", "-code", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "max-vag · une lecture sans interface",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "args": ["-mesures", "-liquide", "85"]
+    },
+    {
+      "name": "Tests · parcours de réglage dans l'interface",
+      "type": "go",
+      "request": "launch",
+      "mode": "test",
+      "program": "${workspaceFolder}/internal/tui",
+      "args": ["-test.v"]
+    },
+    {
+      "name": "Tests · paquet du fichier ouvert",
+      "type": "go",
+      "request": "launch",
+      "mode": "test",
+      "program": "${fileDirname}",
+      "args": ["-test.v"]
+    }
+  ]
+}

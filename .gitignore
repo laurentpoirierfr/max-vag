@@ -11,7 +11,8 @@ coverage.*
 # Réglages locaux
 .env
 .idea/
-.vscode/
+.vscode/*
+!.vscode/launch.json
 
 # Sauvegardes des valeurs d'origine du calculateur
 sauvegardes/
