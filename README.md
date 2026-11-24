@@ -59,7 +59,7 @@ vérifiés ; les liens marchands changent souvent.
 
 | Matériel | Rôle | Prix indicatif | Liens |
 | --- | --- | --- | --- |
-| **OBDLink EX** (USB), conseillé avec un PC portable | CAN et ligne K standard (ISO 14230-4, ISO 9141-2), branché en USB : pas d'appairage Bluetooth | 60 à 80 € | [fiche OBDLink EX](https://scantool.net/obdlink-ex/) |
+| **OBDLink EX** (USB), alternative d'origine plus fiable | CAN et ligne K standard (ISO 15765-4, ISO 14230-4, ISO 9141-2), pilotes FTDI, branché en USB : pas d'appairage Bluetooth ; garantie 3 ans annoncée par le revendeur | 64,99 € TTC (relevé le 24/11/2026) | [obdlink-france.fr](https://obdlink-france.fr/obdlink-ex-usb-interface-de-diagnostic-special-multiecuscan-forscan-c2x36877169), [fiche fabricant](https://scantool.net/obdlink-ex/) |
 | ou **OBDLink MX+** (Bluetooth) | mêmes protocoles, sans fil, utilisable plus tard depuis un téléphone | 100 à 140 € | [page officielle](https://www.obdlink.com/products/obdlink-mxp/) |
 | **OBDMONSTER MS-327** (USB), **choix retenu** | clone ELM327 v1.5 sur puce PIC18F25K80 : CAN et ligne K standard en lecture ; conçu pour les Ford (commutateur MS-CAN inutile sur le T5, le laisser sur HS-CAN) | non relevé | [fiche Amazon.fr](https://amazon.fr/SNUNGPHIR-MS-327-Scanner-FORScan-Adapter-ELMconfig-Diagnosis/dp/B083FML519) |
 | **Câble KKL « VAG 409.1 » à puce FTDI FT232RL**, sans commutateur | ligne K en KWP1281 et KWP2000 propres à VAG, que les OBDLink ne gèrent pas | 15 à 25 € | [exemple d'annonce](https://www.manomano.de/p/vag-kkl-409-usb-schnittstelle-fur-volkswagen-4091-diagnosekabel-ft232rl-chip-217135617) |
@@ -75,6 +75,9 @@ Comparatif officiel des protocoles par modèle OBDLink :
   sont vendues sous le même nom, et ce câble ne fait pas de CAN.
 - **L'ordre d'achat** : commencer par le boîtier. Le câble KKL ne sert que si
   le premier scan montre que le calculateur moteur répond en ligne K VAG.
+- **MS-327 ou OBDLink EX** : mêmes protocoles utiles pour le T5, et aucun des
+  deux ne fait le KWP1281. L'EX est un produit d'origine, plus sûr pour les
+  phases d'écriture ; max-vag fonctionne avec les deux sans changement.
 - **L'OBDMONSTER MS-327** : suffisant pour les phases 1 et 2 (lecture,
   identification du calculateur). Moins éprouvé qu'un OBDLink pour les
   échanges longs du diagnostic constructeur, et il ne fait pas le KWP1281 :
