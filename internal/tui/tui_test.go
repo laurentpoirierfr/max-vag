@@ -79,3 +79,24 @@ func TestMoteurFroidRefuse(t *testing.T) {
 		t.Errorf("journal : %q", dernier)
 	}
 }
+
+func TestLectureSeuleBloqueLeReglage(t *testing.T) {
+	v := simu.NouveauVehicule(simu.AvecLiquide(85))
+	m := modele(t, v)
+	m.d.LectureSeule = true
+	m.d.Source = "boîtier réel /dev/ttyUSB0"
+	m, _ = etape(t, m, m.Init()())
+	for _, k := range []string{"p", "+", "o"} {
+		suivant, cmd := m.Update(tea.KeyPressMsg{Code: []rune(k)[0], Text: k})
+		m = suivant.(Modele)
+		if cmd != nil {
+			t.Fatalf("touche %q : aucune commande attendue en lecture seule", k)
+		}
+	}
+	if m.reglage != nil || v.Consigne() != simu.RalentiOrigine {
+		t.Error("une session ou une écriture a eu lieu en lecture seule")
+	}
+	if ecran := m.View().Content; !strings.Contains(ecran, "lecture seule") || !strings.Contains(ecran, "/dev/ttyUSB0") {
+		t.Errorf("écran :\n%s", ecran)
+	}
+}

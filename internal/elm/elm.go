@@ -68,6 +68,11 @@ func (a *Adaptateur) Initialise(ctx context.Context) (string, error) {
 	return id, nil
 }
 
+// Brut envoie une commande et renvoie la réponse telle quelle, sans l'interpréter.
+func (a *Adaptateur) Brut(ctx context.Context, commande string) (string, error) {
+	return a.echange(ctx, commande)
+}
+
 // Requete envoie une requête hexadécimale (« 010C ») et renvoie les octets reçus.
 func (a *Adaptateur) Requete(ctx context.Context, requete string) ([]byte, error) {
 	brut, err := a.echange(ctx, requete)

@@ -17,6 +17,34 @@ make build
 ./bin/max-vag -h               # toutes les options
 ```
 
+### Avec le vrai boîtier (OBDMONSTER MS-327, commutateur sur HS-CAN)
+
+```bash
+./bin/max-vag -port /dev/ttyUSB0 -scan   # premier contact : réponses brutes, lecture seule
+./bin/max-vag -port /dev/ttyUSB0         # interface, en lecture seule
+```
+
+Le débit est détecté automatiquement (38 400, 115 200, 9 600… bauds) ; `-debit`
+le force. Si le port est refusé, ajouter son utilisateur au groupe `dialout`
+(`sudo usermod -aG dialout $USER`, puis se reconnecter).
+
+Sur le boîtier réel, **le réglage du ralenti est bloqué** : les codes de service,
+le canal d'adaptation et le calcul de la clé du simulateur sont provisoires et ne
+doivent pas être envoyés au vrai calculateur avant d'avoir été validés.
+
+### Le boîtier simulé sur un port série virtuel
+
+`max-vag-simu` expose le boîtier simulé sur un pseudo-terminal (Linux) pour
+tester le vrai chemin série sans matériel :
+
+```bash
+./bin/max-vag-simu -liquide 85 &          # crée /tmp/max-vag-elm
+./bin/max-vag -port /tmp/max-vag-elm      # se connecte comme à un vrai boîtier
+```
+
+Dans VS Code, la configuration composée « Mock série + application » lance les
+deux.
+
 Touches : `p` ouvre la session et sauvegarde la valeur d'origine, `+` / `-`
 montent ou descendent d'un palier de 10 tr/min, `o` revient à l'origine, `d` lit
 les défauts, `e` les efface, `q` quitte.
@@ -72,7 +100,8 @@ après écriture. Trois codes d'accès faux bloquent le calculateur simulé.
 
 ```text
 cmd/max-vag         point d'entrée, options, assemblage
-internal/transport  interface de liaison avec le boîtier
+cmd/max-vag-simu    boîtier simulé exposé sur un port série virtuel
+internal/transport  liaison avec le boîtier : interface et port série
 internal/simu       boîtier ELM327 + moteur 1.9 TDI + calculateur simulés
 internal/elm        pilotage du boîtier (commandes AT, réponses hexadécimales)
 internal/obd        OBD générique : régime, température, vitesse, défauts

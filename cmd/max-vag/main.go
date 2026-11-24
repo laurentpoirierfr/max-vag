@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -16,6 +17,7 @@ import (
 	"github.com/laurentpoirierfr/max-vag/internal/kwp"
 	"github.com/laurentpoirierfr/max-vag/internal/obd"
 	"github.com/laurentpoirierfr/max-vag/internal/simu"
+	"github.com/laurentpoirierfr/max-vag/internal/transport"
 	"github.com/laurentpoirierfr/max-vag/internal/tui"
 )
 
@@ -41,6 +43,9 @@ func run(args []string, entree io.Reader, sortie io.Writer) error {
 	latence := fs.Duration("latence", 30*time.Millisecond, "latence simulée du boîtier par échange")
 	graine := fs.Uint64("graine", uint64(time.Now().UnixNano()), "graine du bruit de mesure simulé")
 	sauvegardes := fs.String("sauvegardes", "sauvegardes", "dossier des sauvegardes de valeurs d'origine")
+	nomPort := fs.String("port", "", "port série du vrai boîtier (ex. /dev/ttyUSB0) ; vide = boîtier simulé")
+	debit := fs.Int("debit", 0, "débit du port série en bauds ; 0 = détection automatique")
+	scan := fs.Bool("scan", false, "premier contact : envoie des commandes de lecture et affiche les réponses brutes")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -52,26 +57,82 @@ func run(args []string, entree io.Reader, sortie io.Writer) error {
 		return fmt.Errorf("code d'accès hors bornes : %d (0 à 65535)", *code)
 	}
 
-	vehicule := simu.NouveauVehicule(simu.AvecLiquide(*liquide), simu.AvecGraine(*graine))
-	boitier := simu.NouveauBoitier(vehicule, simu.AvecLatence(*latence))
-	defer boitier.Close()
-	adaptateur := elm.NouvelAdaptateur(boitier)
+	deps := tui.Dependances{CodeAcces: uint16(*code), Sauvegarde: *sauvegardes}
+	var liaison transport.Transport
+	if *nomPort == "" {
+		vehicule := simu.NouveauVehicule(simu.AvecLiquide(*liquide), simu.AvecGraine(*graine))
+		liaison = simu.NouveauBoitier(vehicule, simu.AvecLatence(*latence))
+		deps.Ressenti = vehicule.Ressenti
+	} else {
+		s, err := ouvrePort(*nomPort, *debit)
+		if err != nil {
+			return err
+		}
+		liaison = s
+		deps.Source = fmt.Sprintf("boîtier réel %s à %d bauds", s.Nom, s.Debit)
+		deps.LectureSeule = true
+	}
+	defer liaison.Close()
+	adaptateur := elm.NouvelAdaptateur(liaison)
 	clientOBD := obd.NouveauClient(adaptateur)
 
-	if *uneMesure {
+	switch {
+	case *scan:
+		return scanner(adaptateur, sortie)
+	case *uneMesure:
 		return mesures(adaptateur, clientOBD, sortie)
 	}
 
-	modele := tui.Nouveau(tui.Dependances{
-		Adaptateur: adaptateur,
-		OBD:        clientOBD,
-		KWP:        kwp.NouveauClient(adaptateur),
-		CodeAcces:  uint16(*code),
-		Sauvegarde: *sauvegardes,
-		Ressenti:   vehicule.Ressenti,
-	})
+	deps.Adaptateur, deps.OBD, deps.KWP = adaptateur, clientOBD, kwp.NouveauClient(adaptateur)
+	modele := tui.Nouveau(deps)
 	_, err := tea.NewProgram(modele, tea.WithInput(entree), tea.WithOutput(sortie)).Run()
 	return err
+}
+
+// attentePort laisse le temps au port d'apparaître : boîtier USB qu'on vient
+// de brancher, ou simulateur max-vag-simu lancé en même temps.
+const attentePort = 5 * time.Second
+
+func ouvrePort(nom string, debit int) (*transport.Serie, error) {
+	for debut := time.Now(); time.Since(debut) < attentePort; time.Sleep(100 * time.Millisecond) {
+		if _, err := os.Stat(nom); err == nil {
+			break
+		}
+	}
+	if debit > 0 {
+		return transport.OuvreSerie(nom, debit)
+	}
+	ctx, annule := context.WithTimeout(context.Background(), 20*time.Second)
+	defer annule()
+	return transport.DetecteSerie(ctx, nom)
+}
+
+// CommandesScan ne contient que des lectures : aucune n'écrit dans un calculateur.
+var CommandesScan = []string{"ATI", "AT@1", "ATRV", "0100", "ATDPN", "010C", "0105", "010D", "0142", "03"}
+
+// scanner affiche les réponses brutes du boîtier et du véhicule, pour
+// identifier le protocole lors du premier branchement.
+func scanner(a *elm.Adaptateur, sortie io.Writer) error {
+	ctx, annule := context.WithTimeout(context.Background(), 20*time.Second)
+	id, err := a.Initialise(ctx)
+	annule()
+	if err != nil {
+		return fmt.Errorf("initialisation du boîtier : %w", err)
+	}
+	fmt.Fprintf(sortie, "Boîtier : %s\n", id)
+	for _, cmd := range CommandesScan {
+		ctx, annule := context.WithTimeout(context.Background(), 15*time.Second)
+		brut, err := a.Brut(ctx, cmd)
+		annule()
+		rep := strings.Join(elm.Lignes(brut), " | ")
+		if err != nil {
+			rep = "ERREUR " + err.Error()
+		}
+		if _, err := fmt.Fprintf(sortie, "%-6s → %s\n", cmd, rep); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func mesures(a *elm.Adaptateur, o *obd.Client, sortie io.Writer) error {

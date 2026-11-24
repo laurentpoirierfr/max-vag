@@ -27,6 +27,11 @@ type Dependances struct {
 	Ressenti   func() float64   // vibrations simulées ; nil hors simulation
 	Periode    time.Duration    // intervalle de rafraîchissement des mesures
 	Maintenant func() time.Time // horloge, remplaçable en test
+	Source     string           // « boîtier simulé » ou le port du vrai boîtier
+	// LectureSeule bloque la session constructeur et toute écriture dans le
+	// calculateur. Vrai sur le boîtier réel tant que les encodages du
+	// simulateur n'ont pas été validés sur l'EDC16.
+	LectureSeule bool
 }
 
 type mesures struct {
@@ -87,6 +92,9 @@ func Nouveau(d Dependances) Modele {
 	if d.Maintenant == nil {
 		d.Maintenant = time.Now
 	}
+	if d.Source == "" {
+		d.Source = "boîtier simulé"
+	}
 	return Modele{d: d}
 }
 
@@ -102,7 +110,7 @@ func (m *Modele) note(format string, args ...any) {
 }
 
 func ctx() (context.Context, context.CancelFunc) {
-	return context.WithTimeout(context.Background(), 5*time.Second)
+	return context.WithTimeout(context.Background(), 15*time.Second)
 }
 
 func (m Modele) cmdConnexion() tea.Cmd {
@@ -251,6 +259,13 @@ func (m Modele) touche(t string) (tea.Model, tea.Cmd) {
 		return m, m.cmdDefauts(false)
 	case "e":
 		return m, m.cmdDefauts(true)
+	case "p", "+", "=", "-", "o":
+		if m.d.LectureSeule {
+			m.note("lecture seule : réglage du ralenti bloqué sur le boîtier réel")
+			return m, nil
+		}
+	}
+	switch t {
 	case "p":
 		if m.reglage == nil {
 			m.occupe = true
@@ -305,7 +320,11 @@ func (m Modele) View() tea.View {
 	if m.connecte {
 		etat = bon.Render("connecté") + discret.Render(" · "+m.interf)
 	}
-	entete := titre.Render("max-vag") + discret.Render(" · T5 1.9 TDI 85 ch (AXC) · boîtier simulé · ") + etat
+	source := " · T5 1.9 TDI 85 ch (AXC) · " + m.d.Source
+	if m.d.LectureSeule {
+		source += " · lecture seule"
+	}
+	entete := titre.Render("max-vag") + discret.Render(source+" · ") + etat
 
 	val := func(format string, v any) string {
 		if !m.aMesures {
@@ -324,9 +343,12 @@ func (m Modele) View() tea.View {
 	}
 
 	ral := titre.Render("Ralenti") + "\n"
-	if m.reglage == nil {
+	switch {
+	case m.d.LectureSeule:
+		ral += discret.Render("bloqué sur le boîtier réel :\nencodages constructeur non validés")
+	case m.reglage == nil:
 		ral += discret.Render("session fermée : p pour l'ouvrir")
-	} else {
+	default:
 		p := m.reglage.Plan
 		ral += fmt.Sprintf("Origine     %d tr/min\nConsigne    %d tr/min\nPlage       %d à %d, paliers de %d\n\n",
 			p.Origine, m.reglage.Actuel, p.Origine, p.Max(), p.Palier)
