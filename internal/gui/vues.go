@@ -222,7 +222,10 @@ func (v *Vue) entete(gtx C, e etat) D {
 			layout.Rigid(v.texte(13, coul, true, etatConnexion)),
 			espace(12),
 			layout.Rigid(func(gtx C) D {
-				return v.bouton(gtx, &v.bConnecte, "Connecter", !e.connecte && e.occupe == "")
+				if e.connecte {
+					return D{}
+				}
+				return v.bouton(gtx, &v.bConnecte, "Connecter", e.occupe == "")
 			}),
 		)
 	})
@@ -332,6 +335,14 @@ func (v *Vue) carteVibrations(gtx C, e etat) D {
 			}),
 		)
 	})
+}
+
+// pastille dessine un disque de couleur : vert pour une condition remplie,
+// rouge sinon. La police embarquée n'a pas les signes ✓ et ✗.
+func pastille(gtx C, coul color.NRGBA) D {
+	d := gtx.Dp(12)
+	paint.FillShape(gtx.Ops, coul, clip.Ellipse{Max: image.Pt(d, d)}.Op(gtx.Ops))
+	return D{Size: image.Pt(d, d)}
 }
 
 // jauge dessine une barre horizontale remplie à la fraction f.
@@ -444,13 +455,13 @@ func (v *Vue) carteGarde(gtx C, e etat) D {
 	_, liquide, vitesse, tension := v.valeurs(e)
 	condition := func(ok bool, libelle, valeur string) layout.FlexChild {
 		return layout.Rigid(func(gtx C) D {
-			marque, coul := "✓", coulBon
+			coul := coulBon
 			if !ok {
-				marque, coul = "✗", coulAlerte
+				coul = coulAlerte
 			}
 			return layout.Inset{Top: 3, Bottom: 3}.Layout(gtx, func(gtx C) D {
-				return layout.Flex{}.Layout(gtx,
-					layout.Rigid(v.texte(14, coul, true, marque)),
+				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+					layout.Rigid(func(gtx C) D { return pastille(gtx, coul) }),
 					espace(8),
 					layout.Flexed(1, v.texte(14, coulTexte, false, libelle)),
 					layout.Rigid(v.texte(14, coulDiscret, false, valeur)),
@@ -665,7 +676,9 @@ func (v *Vue) ongletIdentification(gtx C, e etat) D {
 					ligne("Codage", ou(e.aIdent, id.Codage)),
 					espace(12),
 					layout.Rigid(func(gtx C) D {
-						return v.bouton(gtx, &v.bIdent, "Lire l'identification", e.connecte && e.occupe == "")
+						return v.ligneBoutons(gtx, func(gtx C) D {
+							return v.bouton(gtx, &v.bIdent, "Lire l'identification", e.connecte && e.occupe == "")
+						})
 					}),
 				)
 			})

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"gioui.org/io/input"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
@@ -19,12 +20,18 @@ import (
 )
 
 func controleur(t *testing.T, v *simu.Vehicule, lectureSeule bool) *Controleur {
+	return controleurHorloge(t, v, lectureSeule, time.Now)
+}
+
+func controleurHorloge(t *testing.T, v *simu.Vehicule, lectureSeule bool, maintenant func() time.Time) *Controleur {
 	t.Helper()
 	s := session.Nouvelle(elm.NouvelAdaptateur(simu.NouveauBoitier(v)), session.Options{
 		LectureSeule: lectureSeule, CodeAcces: simu.CodeAccesDefaut, DossierSauvegardes: t.TempDir(),
+		Maintenant: maintenant,
 	})
 	return NouveauControleur(Dependances{
 		Session: s, Ressenti: v.Ressenti, DossierJournaux: t.TempDir(), Periode: time.Hour,
+		Maintenant: maintenant,
 	}, nil)
 }
 
@@ -40,6 +47,7 @@ func dessineTout(t *testing.T, c *Controleur) {
 			Constraints: layout.Exact(image.Pt(1180, 780)),
 			Metric:      unit.Metric{PxPerDp: 1, PxPerSp: 1},
 			Now:         time.Now(),
+			Source:      new(input.Router).Source(), // un Source nul est désactivé
 		}
 		if d := v.Dessine(gtx); d.Size != image.Pt(1180, 780) {
 			t.Errorf("onglet %s : taille %v", nomsOnglets[o], d.Size)
