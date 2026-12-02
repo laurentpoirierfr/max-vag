@@ -25,7 +25,7 @@ func TestRun(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.nom, func(t *testing.T) {
 			var b bytes.Buffer
-			err := run(tt.args, strings.NewReader(""), &b)
+			err := run(tt.args, &b)
 			if (err != nil) != tt.erreur {
 				t.Fatalf("err = %v", err)
 			}

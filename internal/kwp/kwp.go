@@ -21,7 +21,7 @@ const (
 	SessionDiagnostic byte = 0x89
 	CanalRalenti      byte = 0x01
 	BlocBase          byte = 0x01
-	BlocRegularite    byte = 0x13
+	BlocRegularite    byte = 13
 )
 
 var libelles = map[byte]string{

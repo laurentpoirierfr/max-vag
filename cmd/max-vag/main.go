@@ -1,5 +1,6 @@
-// Command max-vag : diagnostic OBD en terminal pour VW Transporter T5 1.9 TDI.
-// Le boîtier OBD et le véhicule sont simulés.
+// Command max-vag : diagnostic OBD pour VW Transporter T5 1.9 TDI, en
+// interface graphique (Gio). Sans -port, le boîtier OBD et le véhicule sont
+// simulés.
 package main
 
 import (
@@ -11,21 +12,19 @@ import (
 	"strings"
 	"time"
 
-	tea "charm.land/bubbletea/v2"
-
 	"github.com/laurentpoirierfr/max-vag/internal/elm"
-	"github.com/laurentpoirierfr/max-vag/internal/kwp"
+	"github.com/laurentpoirierfr/max-vag/internal/gui"
 	"github.com/laurentpoirierfr/max-vag/internal/obd"
+	"github.com/laurentpoirierfr/max-vag/internal/session"
 	"github.com/laurentpoirierfr/max-vag/internal/simu"
 	"github.com/laurentpoirierfr/max-vag/internal/transport"
-	"github.com/laurentpoirierfr/max-vag/internal/tui"
 )
 
 // version est fixée à la compilation : go build -ldflags "-X main.version=1.0.0".
 var version = "dev"
 
 func main() {
-	if err := run(os.Args[1:], os.Stdin, os.Stdout); err != nil {
+	if err := run(os.Args[1:], os.Stdout); err != nil {
 		fmt.Fprintln(os.Stderr, "max-vag :", err)
 		os.Exit(1)
 	}
@@ -33,7 +32,7 @@ func main() {
 
 // run contient tout le programme : main ne fait que l'appeler, et les tests
 // l'appellent avec leurs propres arguments, entrée et sortie.
-func run(args []string, entree io.Reader, sortie io.Writer) error {
+func run(args []string, sortie io.Writer) error {
 	fs := flag.NewFlagSet("max-vag", flag.ContinueOnError)
 	fs.SetOutput(sortie)
 	afficheVersion := fs.Bool("version", false, "affiche la version")
@@ -45,6 +44,7 @@ func run(args []string, entree io.Reader, sortie io.Writer) error {
 	sauvegardes := fs.String("sauvegardes", "sauvegardes", "dossier des sauvegardes de valeurs d'origine")
 	nomPort := fs.String("port", "", "port série du vrai boîtier (ex. /dev/ttyUSB0) ; vide = boîtier simulé")
 	debit := fs.Int("debit", 0, "débit du port série en bauds ; 0 = détection automatique")
+	journaux := fs.String("journaux", "journaux", "dossier des exports CSV de l'interface graphique")
 	scan := fs.Bool("scan", false, "premier contact : envoie des commandes de lecture et affiche les réponses brutes")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -57,7 +57,8 @@ func run(args []string, entree io.Reader, sortie io.Writer) error {
 		return fmt.Errorf("code d'accès hors bornes : %d (0 à 65535)", *code)
 	}
 
-	deps := tui.Dependances{CodeAcces: uint16(*code), Sauvegarde: *sauvegardes}
+	deps := gui.Dependances{DossierJournaux: *journaux}
+	lectureSeule := false
 	var liaison transport.Transport
 	if *nomPort == "" {
 		vehicule := simu.NouveauVehicule(simu.AvecLiquide(*liquide), simu.AvecGraine(*graine))
@@ -70,7 +71,7 @@ func run(args []string, entree io.Reader, sortie io.Writer) error {
 		}
 		liaison = s
 		deps.Source = fmt.Sprintf("boîtier réel %s à %d bauds", s.Nom, s.Debit)
-		deps.LectureSeule = true
+		lectureSeule = true
 	}
 	defer liaison.Close()
 	adaptateur := elm.NouvelAdaptateur(liaison)
@@ -83,10 +84,14 @@ func run(args []string, entree io.Reader, sortie io.Writer) error {
 		return mesures(adaptateur, clientOBD, sortie)
 	}
 
-	deps.Adaptateur, deps.OBD, deps.KWP = adaptateur, clientOBD, kwp.NouveauClient(adaptateur)
-	modele := tui.Nouveau(deps)
-	_, err := tea.NewProgram(modele, tea.WithInput(entree), tea.WithOutput(sortie)).Run()
-	return err
+	if !gui.Disponible {
+		return fmt.Errorf("interface graphique non compilée : il faut cgo et les en-têtes Wayland, X11 et EGL (voir le README)")
+	}
+	deps.Session = session.Nouvelle(adaptateur, session.Options{
+		LectureSeule: lectureSeule, CodeAcces: uint16(*code), DossierSauvegardes: *sauvegardes,
+	})
+	gui.Lance(deps) // ne rend pas la main : termine le programme à la fermeture
+	return nil
 }
 
 // attentePort laisse le temps au port d'apparaître : boîtier USB qu'on vient

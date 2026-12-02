@@ -1,46 +1,58 @@
 {
+  // Lancer max-vag depuis VS Code (F5, ou « Exécuter et déboguer »).
+  //
+  // max-vag ouvre une fenêtre Gio : il faut cgo et les en-têtes Wayland, X11
+  // et EGL (voir le README). CGO_ENABLED=1 fait échouer la compilation, avec
+  // un message clair, s'ils manquent.
+  //
+  // Le répertoire de travail est la racine du projet : les sauvegardes du
+  // ralenti vont dans sauvegardes/, les exports CSV dans journaux/.
+  //
   // Deux façons de simuler le boîtier OBD et le véhicule :
-  // - dans le même processus (configurations « max-vag · … ») ;
+  // - dans le même processus (configurations « Simulateur · … ») ;
   // - sur un port série virtuel, par max-vag-simu, pour passer par le vrai
-  //   chemin série (configuration composée « Mock série + application »).
-  // L'interface Bubble Tea a besoin d'un vrai terminal : integratedTerminal.
+  //   chemin série (configuration composée « Simulateur sur port série + application »).
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "max-vag · moteur chaud (réglage permis)",
+      "name": "Simulateur · moteur chaud (réglage du ralenti permis)",
       "type": "go",
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-liquide", "85", "-graine", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
-      "console": "integratedTerminal"
+      "cwd": "${workspaceFolder}",
+      "env": { "CGO_ENABLED": "1" },
+      "args": ["-liquide", "85", "-graine", "1"]
     },
     {
-      "name": "max-vag · moteur froid (garde-fou température)",
+      "name": "Simulateur · moteur froid (garde-fou température)",
       "type": "go",
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-liquide", "25", "-graine", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
-      "console": "integratedTerminal"
+      "cwd": "${workspaceFolder}",
+      "env": { "CGO_ENABLED": "1" },
+      "args": ["-liquide", "25", "-graine", "1"]
     },
     {
-      "name": "max-vag · boîtier lent (latence 300 ms)",
+      "name": "Simulateur · boîtier lent (latence 300 ms)",
       "type": "go",
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-liquide", "85", "-latence", "300ms", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
-      "console": "integratedTerminal"
+      "cwd": "${workspaceFolder}",
+      "env": { "CGO_ENABLED": "1" },
+      "args": ["-liquide", "85", "-latence", "300ms"]
     },
     {
-      "name": "max-vag · mauvais code d'accès",
+      "name": "Simulateur · mauvais code d'accès",
       "type": "go",
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-liquide", "85", "-code", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
-      "console": "integratedTerminal"
+      "cwd": "${workspaceFolder}",
+      "env": { "CGO_ENABLED": "1" },
+      "args": ["-liquide", "85", "-code", "1"]
     },
     {
       "name": "max-vag-simu · boîtier simulé sur port série virtuel",
@@ -48,17 +60,29 @@
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag-simu",
+      "cwd": "${workspaceFolder}",
       "args": ["-liquide", "85", "-lien", "/tmp/max-vag-elm"],
       "console": "integratedTerminal"
     },
     {
-      "name": "max-vag · via le port série virtuel",
+      "name": "Application · port série virtuel (/tmp/max-vag-elm)",
       "type": "go",
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-port", "/tmp/max-vag-elm"],
-      "console": "integratedTerminal"
+      "cwd": "${workspaceFolder}",
+      "env": { "CGO_ENABLED": "1" },
+      "args": ["-port", "/tmp/max-vag-elm"]
+    },
+    {
+      "name": "Boîtier réel · application en lecture seule (/dev/ttyUSB0)",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "cwd": "${workspaceFolder}",
+      "env": { "CGO_ENABLED": "1" },
+      "args": ["-port", "/dev/ttyUSB0"]
     },
     {
       "name": "Boîtier réel · scan de premier contact (/dev/ttyUSB0)",
@@ -66,32 +90,26 @@
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag",
+      "cwd": "${workspaceFolder}",
       "args": ["-port", "/dev/ttyUSB0", "-scan"],
       "console": "integratedTerminal"
     },
     {
-      "name": "Boîtier réel · interface en lecture seule (/dev/ttyUSB0)",
+      "name": "Simulateur · une lecture sans fenêtre",
       "type": "go",
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-port", "/dev/ttyUSB0"],
+      "cwd": "${workspaceFolder}",
+      "args": ["-mesures", "-liquide", "85"],
       "console": "integratedTerminal"
     },
     {
-      "name": "max-vag · une lecture sans interface",
-      "type": "go",
-      "request": "launch",
-      "mode": "debug",
-      "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-mesures", "-liquide", "85"]
-    },
-    {
-      "name": "Tests · parcours de réglage dans l'interface",
+      "name": "Tests · parcours complet de la fenêtre, hors écran",
       "type": "go",
       "request": "launch",
       "mode": "test",
-      "program": "${workspaceFolder}/internal/tui",
+      "program": "${workspaceFolder}/internal/gui",
       "args": ["-test.v"]
     },
     {
@@ -105,10 +123,10 @@
   ],
   "compounds": [
     {
-      "name": "Mock série + application",
+      "name": "Simulateur sur port série + application",
       "configurations": [
         "max-vag-simu · boîtier simulé sur port série virtuel",
-        "max-vag · via le port série virtuel"
+        "Application · port série virtuel (/tmp/max-vag-elm)"
       ],
       "stopAll": true
     }

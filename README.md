@@ -1,6 +1,6 @@
 # max-vag
 
-Diagnostic OBD en terminal (Bubble Tea) pour un VW Transporter T5 de 2005,
+Diagnostic OBD en fenêtre graphique ([Gio](https://gioui.org/)) pour un VW Transporter T5 de 2005,
 moteur 1.9 TDI 85 ch (code AXC), calculateur Bosch EDC16. Objectif premier : relever le ralenti
 par paliers pour réduire les vibrations après le montage d'un volant monomasse.
 
@@ -11,24 +11,51 @@ pour l'instant : aucune connexion à un vrai calculateur.
 
 ```bash
 make build
-./bin/max-vag                  # interface, moteur froid (25 °C)
+./bin/max-vag                  # fenêtre graphique, moteur froid (25 °C)
 ./bin/max-vag -liquide 85      # moteur déjà chaud : le réglage est permis
 ./bin/max-vag -mesures         # une lecture, sans interface
 ./bin/max-vag -h               # toutes les options
 ```
 
+### Prérequis de la fenêtre graphique
+
+Sous Linux, Gio a besoin de cgo et des en-têtes Wayland, X11 et EGL :
+
+```bash
+sudo apt install gcc pkg-config libwayland-dev libx11-dev libx11-xcb-dev \
+  libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev \
+  libxcursor-dev libvulkan-dev
+```
+
+Sans eux, le programme se compile quand même, mais seuls `-scan` et
+`-mesures` fonctionnent : la fenêtre refuse de s'ouvrir.
+
+### La fenêtre
+
+| Onglet | Contenu |
+| --- | --- |
+| Tableau de bord | régime, liquide, vitesse, tension ; courbe du régime sur une minute ; vibrations (simulateur seulement) |
+| **Ralenti** | ouverture du réglage (code d'accès, sauvegarde de l'origine), boutons − 10 / + 10 / retour à l'origine, garde-fous cochés en direct, courbe régime et consigne, régularité par cylindre (bloc 013) |
+| Blocs de mesure | blocs 001 (base), 003 (EGR et débit d'air), 011 (turbo), 013 (régularité), rafraîchis en continu |
+| Défauts | codes OBD (mode 03) et constructeur, effacement |
+| Identification | boîtier, protocole, tension, référence et logiciel du calculateur |
+| Journal | événements, enregistrement des mesures et export CSV (`journaux/`) |
+
+Les boutons d'écriture restent grisés tant qu'un garde-fou n'est pas rempli.
+
 ### Avec le vrai boîtier (OBDMONSTER MS-327, commutateur sur HS-CAN)
 
 ```bash
 ./bin/max-vag -port /dev/ttyUSB0 -scan   # premier contact : réponses brutes, lecture seule
-./bin/max-vag -port /dev/ttyUSB0         # interface, en lecture seule
+./bin/max-vag -port /dev/ttyUSB0         # fenêtre, en lecture seule
 ```
 
 Le débit est détecté automatiquement (38 400, 115 200, 9 600… bauds) ; `-debit`
 le force. Si le port est refusé, ajouter son utilisateur au groupe `dialout`
 (`sudo usermod -aG dialout $USER`, puis se reconnecter).
 
-Sur le boîtier réel, **le réglage du ralenti est bloqué** : les codes de service,
+Sur le boîtier réel, **le réglage du ralenti et l'effacement des défauts
+constructeur sont bloqués** : les codes de service,
 le canal d'adaptation et le calcul de la clé du simulateur sont provisoires et ne
 doivent pas être envoyés au vrai calculateur avant d'avoir été validés.
 
@@ -42,12 +69,8 @@ tester le vrai chemin série sans matériel :
 ./bin/max-vag -port /tmp/max-vag-elm      # se connecte comme à un vrai boîtier
 ```
 
-Dans VS Code, la configuration composée « Mock série + application » lance les
+Dans VS Code, la configuration composée « Simulateur sur port série + application » lance les
 deux.
-
-Touches : `p` ouvre la session et sauvegarde la valeur d'origine, `+` / `-`
-montent ou descendent d'un palier de 10 tr/min, `o` revient à l'origine, `d` lit
-les défauts, `e` les efface, `q` quitte.
 
 ## Matériel à acheter pour le vrai véhicule
 
@@ -111,18 +134,21 @@ internal/obd        OBD générique : régime, température, vitesse, défauts
 internal/kwp        diagnostic constructeur : session, accès, blocs, adaptation
 internal/garde      conditions à réunir avant toute écriture
 internal/ralenti    plan par paliers, sauvegarde, écriture et relecture
-internal/tui        interface Bubble Tea
+internal/session    toutes les fonctions du T5 derrière une API, lecture seule comprise
+internal/journal    enregistrement des mesures et export CSV
+internal/gui        fenêtre Gio : contrôleur testable sans écran, onglets, graphique
 ```
 
-Les identifiants de blocs, le canal du ralenti (01) et le calcul de la clé
-d'accès sont propres au simulateur. Ils devront être vérifiés sur l'EDC16 réel
+Les identifiants de blocs, leurs encodages, l'identification, la lecture des
+défauts constructeur, le canal du ralenti (01) et le calcul de la clé d'accès
+sont propres au simulateur. Ils devront être vérifiés sur l'EDC16 réel
 avant de brancher un vrai boîtier.
 
 ## Développement
 
 ```bash
 make check   # formatage, analyse statique et tests
-make lint    # golangci-lint (dans un conteneur)
+make lint    # golangci-lint (dans un conteneur, sans cgo)
 make vuln    # vulnérabilités des dépendances
 ```
 

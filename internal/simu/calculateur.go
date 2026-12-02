@@ -20,6 +20,10 @@ const (
 	nrcTropEssais         = 0x36
 )
 
+// Identification renvoyée par le calculateur simulé (service 1A, option 9B) :
+// référence, désignation, logiciel et codage, séparés par des « ; ».
+const Identification = "SIMU-EDC16-AXC;1.9l R4 EDC SIMULE;LOG 0001;CODAGE 00001"
+
 // CodeAccesDefaut est le code d'accès fictif du calculateur simulé.
 const CodeAccesDefaut uint16 = 12345
 
@@ -55,6 +59,12 @@ func (c *calculateur) traite(req []byte) []byte {
 		return c.litAdaptation(req)
 	case 0x2E:
 		return c.ecritAdaptation(req)
+	case 0x1A:
+		return c.identification(req)
+	case 0x18:
+		return c.litDefautsConstructeur()
+	case 0x14:
+		return c.effaceDefautsConstructeur()
 	}
 	return negatif(req[0], nrcServiceNonSupporte)
 }
@@ -127,7 +137,11 @@ func (c *calculateur) acces(req []byte) []byte {
 
 // litBloc sert les blocs de mesure. Encodage propre au simulateur :
 // bloc 01 = régime (u16, tr/min), liquide (u8, °C + 40), tension (u16, mV) ;
-// bloc 13 = écart par cylindre (4 × i16, centièmes de mg/coup).
+// bloc 03 = régime (u16), débit d'air consigne et mesuré (2 × u16, mg/coup),
+// commande de la vanne EGR (u8, %) ;
+// bloc 0B (011) = régime (u16), pression de suralimentation consigne et
+// mesurée (2 × u16, mbar), commande de la vanne N75 (u8, %) ;
+// bloc 0D (013) = écart par cylindre (4 × i16, centièmes de mg/coup).
 func (c *calculateur) litBloc(req []byte) []byte {
 	if c.session != sessionDiagnostic {
 		return negatif(0x21, nrcConditions)
@@ -141,7 +155,20 @@ func (c *calculateur) litBloc(req []byte) []byte {
 		rep = binary.BigEndian.AppendUint16(rep, uint16(math.Round(c.v.Regime())))
 		rep = append(rep, byte(math.Round(c.v.Liquide()))+40)
 		rep = binary.BigEndian.AppendUint16(rep, uint16(math.Round(c.v.Batterie()*1000)))
-	case 0x13:
+	case 0x03:
+		regime := c.v.Regime()
+		consigne := 280 + (regime-800)*0.4
+		rep = binary.BigEndian.AppendUint16(rep, uint16(math.Round(regime)))
+		rep = binary.BigEndian.AppendUint16(rep, uint16(math.Round(consigne)))
+		rep = binary.BigEndian.AppendUint16(rep, uint16(math.Round(consigne+(c.v.alea.Float64()-0.5)*20)))
+		rep = append(rep, 38)
+	case 0x0B:
+		regime := c.v.Regime()
+		rep = binary.BigEndian.AppendUint16(rep, uint16(math.Round(regime)))
+		rep = binary.BigEndian.AppendUint16(rep, 1010)
+		rep = binary.BigEndian.AppendUint16(rep, uint16(math.Round(1005+(c.v.alea.Float64()-0.5)*16)))
+		rep = append(rep, 25)
+	case 0x0D:
 		for _, e := range c.v.Ecarts() {
 			rep = binary.BigEndian.AppendUint16(rep, uint16(int16(math.Round(e*100))))
 		}
@@ -176,4 +203,37 @@ func (c *calculateur) ecritAdaptation(req []byte) []byte {
 		return negatif(0x2E, nrcHorsPlage)
 	}
 	return []byte{0x6E, 0x00, canalRalenti}
+}
+
+func (c *calculateur) identification(req []byte) []byte {
+	if c.session != sessionDiagnostic {
+		return negatif(0x1A, nrcConditions)
+	}
+	if len(req) != 2 || req[1] != 0x9B {
+		return negatif(0x1A, nrcSousFonction)
+	}
+	return append([]byte{0x5A, 0x9B}, Identification...)
+}
+
+// litDefautsConstructeur : nombre de codes (u8) puis, par code, le code (u16)
+// et son état (u8, 0x20 = défaut mémorisé).
+func (c *calculateur) litDefautsConstructeur() []byte {
+	if c.session != sessionDiagnostic {
+		return negatif(0x18, nrcConditions)
+	}
+	codes := c.v.DefautsConstructeur()
+	rep := []byte{0x58, byte(len(codes))}
+	for _, code := range codes {
+		rep = binary.BigEndian.AppendUint16(rep, code)
+		rep = append(rep, 0x20)
+	}
+	return rep
+}
+
+func (c *calculateur) effaceDefautsConstructeur() []byte {
+	if c.session != sessionDiagnostic {
+		return negatif(0x14, nrcConditions)
+	}
+	c.v.EffaceDefautsConstructeur()
+	return []byte{0x54, 0xFF, 0x00}
 }
