@@ -102,3 +102,17 @@ func TestLectureSeule(t *testing.T) {
 		t.Errorf("garde-fous : %v", r)
 	}
 }
+
+func TestConnexionOBDLinkEX(t *testing.T) {
+	v := simu.NouveauVehicule()
+	s := Nouvelle(elm.NouvelAdaptateur(simu.NouveauBoitier(v, simu.AvecModele(simu.ModeleOBDLinkEX))), Options{})
+	b, err := s.Connecte(context.Background())
+	if err != nil || b.Identifiant != "ELM327 v1.4b" || b.Nom() != "OBDLink EX r1.1" || b.Puce != "STN2230 v5.10.3" {
+		t.Fatalf("connexion %+v, %v", b, err)
+	}
+	// Le MS-327 ne connaît pas les commandes ST : champs vides.
+	s = Nouvelle(elm.NouvelAdaptateur(simu.NouveauBoitier(v)), Options{})
+	if b, err := s.Connecte(context.Background()); err != nil || b.Materiel != "" || b.Nom() != "ELM327 v1.5" {
+		t.Errorf("MS-327 : %+v, %v", b, err)
+	}
+}

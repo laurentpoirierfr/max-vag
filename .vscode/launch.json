@@ -8,6 +8,10 @@
   // Le répertoire de travail est la racine du projet : les sauvegardes du
   // ralenti vont dans sauvegardes/, les exports CSV dans journaux/.
   //
+  // Dans la fenêtre, la liste déroulante « Boîtier » passe d'un simulateur à
+  // l'autre (MS-327, OBDLink EX) ou à un port série détecté ; « -boitier »
+  // choisit le simulateur ouvert au démarrage.
+  //
   // Deux façons de simuler le boîtier OBD et le véhicule :
   // - dans le même processus (configurations « Simulateur · … ») ;
   // - sur un port série virtuel, par max-vag-simu, pour passer par le vrai
@@ -23,6 +27,16 @@
       "cwd": "${workspaceFolder}",
       "env": { "CGO_ENABLED": "1" },
       "args": ["-liquide", "85", "-graine", "1"]
+    },
+    {
+      "name": "Simulateur · OBDLink EX, moteur chaud",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "cwd": "${workspaceFolder}",
+      "env": { "CGO_ENABLED": "1" },
+      "args": ["-boitier", "obdlink-ex", "-liquide", "85", "-graine", "1"]
     },
     {
       "name": "Simulateur · moteur froid (garde-fou température)",
@@ -62,6 +76,16 @@
       "program": "${workspaceFolder}/cmd/max-vag-simu",
       "cwd": "${workspaceFolder}",
       "args": ["-liquide", "85", "-lien", "/tmp/max-vag-elm"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "max-vag-simu · OBDLink EX simulé sur port série virtuel",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag-simu",
+      "cwd": "${workspaceFolder}",
+      "args": ["-boitier", "obdlink-ex", "-liquide", "85", "-lien", "/tmp/max-vag-elm"],
       "console": "integratedTerminal"
     },
     {
@@ -126,6 +150,14 @@
       "name": "Simulateur sur port série + application",
       "configurations": [
         "max-vag-simu · boîtier simulé sur port série virtuel",
+        "Application · port série virtuel (/tmp/max-vag-elm)"
+      ],
+      "stopAll": true
+    },
+    {
+      "name": "OBDLink EX simulé sur port série + application",
+      "configurations": [
+        "max-vag-simu · OBDLink EX simulé sur port série virtuel",
         "Application · port série virtuel (/tmp/max-vag-elm)"
       ],
       "stopAll": true

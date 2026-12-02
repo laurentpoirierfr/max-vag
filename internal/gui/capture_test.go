@@ -41,7 +41,7 @@ func TestCapture(t *testing.T) {
 	v := simu.NouveauVehicule(simu.AvecLiquide(85), simu.AvecGraine(1), simu.AvecHorloge(horloge))
 	c := controleurHorloge(t, v, false, horloge, "sauvegardes")
 	c.d.DossierJournaux = "journaux"
-	c.Connecte()()
+	c.Demarre()()
 	c.OuvreRalenti()()
 	c.LitDefauts()()
 	c.LitIdentification()()
@@ -60,8 +60,14 @@ func TestCapture(t *testing.T) {
 	c.Rafraichit()
 
 	vue := NouvelleVue(c)
-	for o := range nbOnglets {
-		c.ChoisitOnglet(o)
+	// Dernière image : la liste des boîtiers ouverte, sur l'onglet Ralenti.
+	for o := range nbOnglets + 1 {
+		if o == nbOnglets {
+			vue.choixBoitier.ouverte = true
+			c.ChoisitOnglet(OngletRalenti)
+		} else {
+			c.ChoisitOnglet(o)
+		}
 		ops := new(op.Ops)
 		gtx := layout.Context{
 			Ops: ops, Constraints: layout.Exact(taille),
@@ -70,7 +76,7 @@ func TestCapture(t *testing.T) {
 		}
 		vue.Dessine(gtx)
 		if err := fenetre.Frame(ops); err != nil {
-			t.Fatalf("onglet %s : %v", nomsOnglets[o], err)
+			t.Fatalf("image %d : %v", o, err)
 		}
 		img := image.NewRGBA(image.Rectangle{Max: taille})
 		if err := fenetre.Screenshot(img); err != nil {
@@ -91,5 +97,5 @@ func TestCapture(t *testing.T) {
 }
 
 func nomFichier(o int) string {
-	return []string{"1-tableau", "2-ralenti", "3-blocs", "4-defauts", "5-identification", "6-journal"}[o] + ".png"
+	return []string{"1-tableau", "2-ralenti", "3-blocs", "4-defauts", "5-identification", "6-journal", "7-choix-boitier"}[o] + ".png"
 }

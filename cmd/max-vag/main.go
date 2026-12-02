@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -39,7 +41,8 @@ func run(args []string, sortie io.Writer) error {
 	uneMesure := fs.Bool("mesures", false, "lit une fois les mesures et quitte, sans interface")
 	code := fs.Uint("code", uint(simu.CodeAccesDefaut), "code d'accès du calculateur")
 	liquide := fs.Float64("liquide", 25, "température initiale du liquide simulé, °C")
-	latence := fs.Duration("latence", 30*time.Millisecond, "latence simulée du boîtier par échange")
+	latence := fs.Duration("latence", 0, "latence simulée du boîtier par échange ; 0 = celle du modèle")
+	nomModele := fs.String("boitier", "ms327", "boîtier simulé au démarrage : ms327 ou obdlink-ex")
 	graine := fs.Uint64("graine", uint64(time.Now().UnixNano()), "graine du bruit de mesure simulé")
 	sauvegardes := fs.String("sauvegardes", "sauvegardes", "dossier des sauvegardes de valeurs d'origine")
 	nomPort := fs.String("port", "", "port série du vrai boîtier (ex. /dev/ttyUSB0) ; vide = boîtier simulé")
@@ -57,41 +60,100 @@ func run(args []string, sortie io.Writer) error {
 		return fmt.Errorf("code d'accès hors bornes : %d (0 à 65535)", *code)
 	}
 
-	deps := gui.Dependances{DossierJournaux: *journaux}
-	lectureSeule := false
-	var liaison transport.Transport
-	if *nomPort == "" {
-		vehicule := simu.NouveauVehicule(simu.AvecLiquide(*liquide), simu.AvecGraine(*graine))
-		liaison = simu.NouveauBoitier(vehicule, simu.AvecLatence(*latence))
-		deps.Ressenti = vehicule.Ressenti
-	} else {
-		s, err := ouvrePort(*nomPort, *debit)
-		if err != nil {
-			return err
-		}
-		liaison = s
-		deps.Source = fmt.Sprintf("boîtier réel %s à %d bauds", s.Nom, s.Debit)
-		lectureSeule = true
+	modele, err := simu.ModeleParNom(*nomModele)
+	if err != nil {
+		return err
 	}
-	defer liaison.Close()
-	adaptateur := elm.NouvelAdaptateur(liaison)
-	clientOBD := obd.NouveauClient(adaptateur)
+	simule := func(m simu.Modele) (*simu.Vehicule, *simu.Boitier) {
+		v := simu.NouveauVehicule(simu.AvecLiquide(*liquide), simu.AvecGraine(*graine))
+		l := m.Latence
+		if *latence > 0 {
+			l = *latence
+		}
+		return v, simu.NouveauBoitier(v, simu.AvecModele(m), simu.AvecLatence(l))
+	}
 
-	switch {
-	case *scan:
-		return scanner(adaptateur, sortie)
-	case *uneMesure:
-		return mesures(adaptateur, clientOBD, sortie)
+	// -scan et -mesures : un seul échange, sans fenêtre.
+	if *scan || *uneMesure {
+		var liaison transport.Transport
+		if *nomPort == "" {
+			_, liaison = simule(modele)
+		} else {
+			s, err := ouvrePort(*nomPort, *debit)
+			if err != nil {
+				return err
+			}
+			liaison = s
+		}
+		defer liaison.Close()
+		a := elm.NouvelAdaptateur(liaison)
+		if *scan {
+			return scanner(a, sortie)
+		}
+		return mesures(a, obd.NouveauClient(a), sortie)
 	}
 
 	if !gui.Disponible {
 		return fmt.Errorf("interface graphique non compilée : il faut cgo et les en-têtes Wayland, X11 et EGL (voir le README)")
 	}
-	deps.Session = session.Nouvelle(adaptateur, session.Options{
-		LectureSeule: lectureSeule, CodeAcces: uint16(*code), DossierSauvegardes: *sauvegardes,
-	})
+	options := func(lectureSeule bool) session.Options {
+		return session.Options{LectureSeule: lectureSeule, CodeAcces: uint16(*code), DossierSauvegardes: *sauvegardes}
+	}
+	deps := gui.Dependances{DossierJournaux: *journaux}
+	for _, m := range []simu.Modele{simu.ModeleMS327, simu.ModeleOBDLinkEX} {
+		if m.Nom == modele.Nom {
+			deps.Choix = len(deps.Sources)
+		}
+		deps.Sources = append(deps.Sources, gui.Source{
+			Nom: "Simulateur · " + m.Nom,
+			Ouvre: func() (gui.Connexion, error) {
+				v, b := simule(m)
+				return gui.Connexion{
+					Session:  session.Nouvelle(elm.NouvelAdaptateur(b), options(false)),
+					Ressenti: v.Ressenti, Ferme: b.Close,
+				}, nil
+			},
+		})
+	}
+	// Vrais boîtiers : toujours en lecture seule.
+	for _, nom := range PortsSerie(*nomPort) {
+		if nom == *nomPort {
+			deps.Choix = len(deps.Sources)
+		}
+		deps.Sources = append(deps.Sources, gui.Source{
+			Nom: "Port série · " + nom,
+			Ouvre: func() (gui.Connexion, error) {
+				p, err := ouvrePort(nom, *debit)
+				if err != nil {
+					return gui.Connexion{}, err
+				}
+				return gui.Connexion{
+					Session: session.Nouvelle(elm.NouvelAdaptateur(p), options(true)),
+					Ferme:   p.Close,
+				}, nil
+			},
+		})
+	}
 	gui.Lance(deps) // ne rend pas la main : termine le programme à la fermeture
 	return nil
+}
+
+// motifsPorts sont les ports où peut apparaître un boîtier : USB (MS-327,
+// OBDLink EX), Bluetooth (OBDLink MX+) et le port virtuel de max-vag-simu.
+var motifsPorts = []string{"/dev/ttyUSB*", "/dev/ttyACM*", "/dev/rfcomm*", filepath.Join(os.TempDir(), "max-vag-elm")}
+
+// PortsSerie liste les ports série présents, plus impose s'il n'y est pas
+// (un port qui n'existe pas encore, comme celui d'un simulateur à venir).
+func PortsSerie(impose string) []string {
+	var ports []string
+	for _, motif := range motifsPorts {
+		trouves, _ := filepath.Glob(motif)
+		ports = append(ports, trouves...)
+	}
+	if impose != "" && !slices.Contains(ports, impose) {
+		ports = append(ports, impose)
+	}
+	return ports
 }
 
 // attentePort laisse le temps au port d'apparaître : boîtier USB qu'on vient
@@ -113,7 +175,8 @@ func ouvrePort(nom string, debit int) (*transport.Serie, error) {
 }
 
 // CommandesScan ne contient que des lectures : aucune n'écrit dans un calculateur.
-var CommandesScan = []string{"ATI", "AT@1", "ATRV", "0100", "ATDPN", "010C", "0105", "010D", "0142", "03"}
+// STI et STDI identifient un OBDLink (puce STN) ; un ELM327 y répond « ? ».
+var CommandesScan = []string{"ATI", "AT@1", "STI", "STDI", "ATRV", "0100", "ATDPN", "010C", "0105", "010D", "0142", "03"}
 
 // scanner affiche les réponses brutes du boîtier et du véhicule, pour
 // identifier le protocole lors du premier branchement.

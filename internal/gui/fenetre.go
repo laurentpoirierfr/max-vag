@@ -21,7 +21,7 @@ func Lance(d Dependances) {
 		w.Option(app.Title("max-vag · T5 1.9 TDI"), app.Size(unit.Dp(1180), unit.Dp(780)), app.MinSize(unit.Dp(900), unit.Dp(600)))
 		c := NouveauControleur(d, w.Invalidate)
 		v := NouvelleVue(c)
-		c.Connecte()
+		c.Demarre()
 		code := 0
 		if err := boucle(w, v); err != nil {
 			c.Note("fenêtre : %v", err)

@@ -58,9 +58,20 @@ func (s *Session) LectureSeule() bool { return s.opt.LectureSeule }
 
 // Boitier décrit le boîtier et la liaison.
 type Boitier struct {
-	Identifiant string
+	Identifiant string // réponse à ATZ, ex. « ELM327 v1.5 »
+	Materiel    string // réponse à STDI des puces STN (OBDLink), vide sinon
+	Puce        string // réponse à STI des puces STN, vide sinon
 	Protocole   string // réponse à ATDPN
 	TensionV    float64
+}
+
+// Nom renvoie le nom le plus parlant du boîtier : le matériel pour un
+// OBDLink, l'identifiant ELM327 sinon.
+func (b Boitier) Nom() string {
+	if b.Materiel != "" {
+		return b.Materiel
+	}
+	return b.Identifiant
 }
 
 // Connecte initialise le boîtier.
@@ -73,8 +84,23 @@ func (s *Session) Connecte(ctx context.Context) (Boitier, error) {
 	if brut, err := s.a.Brut(ctx, "ATDPN"); err == nil {
 		b.Protocole = strings.Join(elm.Lignes(brut), " ")
 	}
+	// Commandes des puces STN : un ELM327 répond « ? », le champ reste vide.
+	b.Materiel = s.commandeSTN(ctx, "STDI")
+	b.Puce = s.commandeSTN(ctx, "STI")
 	b.TensionV, _ = s.a.Tension(ctx)
 	return b, nil
+}
+
+func (s *Session) commandeSTN(ctx context.Context, cmd string) string {
+	brut, err := s.a.Brut(ctx, cmd)
+	if err != nil {
+		return ""
+	}
+	l := elm.Lignes(brut)
+	if len(l) == 0 || l[len(l)-1] == "?" {
+		return ""
+	}
+	return l[len(l)-1]
 }
 
 // Mesures regroupe les valeurs OBD lues en continu.

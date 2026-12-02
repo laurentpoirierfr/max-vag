@@ -18,6 +18,10 @@ func TestRun(t *testing.T) {
 			[]string{"ELM327 v1.5", "Liquide : 85 °C", "Tension : 13.9 V", "tr/min"}, false},
 		{"scan simulé", []string{"-scan", "-latence", "0"},
 			[]string{"ATRV   → 13.9V", "ATDPN  → A6", "03     → 43 03 80"}, false},
+		{"scan OBDLink EX simulé", []string{"-scan", "-boitier", "obdlink-ex"},
+			[]string{"Boîtier : ELM327 v1.4b", "STI    → STN2230", "STDI   → OBDLink EX r1.1"}, false},
+		{"scan MS-327 : pas de commandes ST", []string{"-scan"}, []string{"STDI   → ?"}, false},
+		{"boîtier inconnu", []string{"-boitier", "elm", "-mesures"}, nil, true},
 		{"port absent", []string{"-port", "/dev/max-vag-absent", "-mesures"}, nil, true},
 		{"code hors bornes", []string{"-code", "70000"}, nil, true},
 		{"option inconnue", []string{"-inconnue"}, nil, true},
@@ -35,5 +39,16 @@ func TestRun(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestPortsSerie(t *testing.T) {
+	ports := PortsSerie("/dev/max-vag-impose")
+	if len(ports) == 0 || ports[len(ports)-1] != "/dev/max-vag-impose" {
+		t.Errorf("port imposé absent : %v", ports)
+	}
+	n := len(PortsSerie(""))
+	if len(PortsSerie(ports[0])) != n && ports[0] != "/dev/max-vag-impose" {
+		t.Error("port présent ajouté deux fois")
 	}
 }

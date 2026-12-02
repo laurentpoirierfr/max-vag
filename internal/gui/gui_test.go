@@ -2,6 +2,7 @@ package gui
 
 import (
 	"context"
+	"errors"
 	"image"
 	"os"
 	"path/filepath"
@@ -25,13 +26,22 @@ func controleur(t *testing.T, v *simu.Vehicule, lectureSeule bool) *Controleur {
 
 func controleurHorloge(t *testing.T, v *simu.Vehicule, lectureSeule bool, maintenant func() time.Time, sauvegardes string) *Controleur {
 	t.Helper()
-	s := session.Nouvelle(elm.NouvelAdaptateur(simu.NouveauBoitier(v)), session.Options{
-		LectureSeule: lectureSeule, CodeAcces: simu.CodeAccesDefaut, DossierSauvegardes: sauvegardes,
-		Maintenant: maintenant,
-	})
+	ouvre := func(m simu.Modele, lectureSeule bool) func() (Connexion, error) {
+		return func() (Connexion, error) {
+			s := session.Nouvelle(elm.NouvelAdaptateur(simu.NouveauBoitier(v, simu.AvecModele(m))), session.Options{
+				LectureSeule: lectureSeule, CodeAcces: simu.CodeAccesDefaut, DossierSauvegardes: sauvegardes,
+				Maintenant: maintenant,
+			})
+			return Connexion{Session: s, Ressenti: v.Ressenti}, nil
+		}
+	}
 	return NouveauControleur(Dependances{
-		Session: s, Ressenti: v.Ressenti, DossierJournaux: t.TempDir(), Periode: time.Hour,
-		Maintenant: maintenant,
+		Sources: []Source{
+			{"Simulateur · MS-327", ouvre(simu.ModeleMS327, lectureSeule)},
+			{"Simulateur · OBDLink EX", ouvre(simu.ModeleOBDLinkEX, lectureSeule)},
+			{"Port série · /dev/ttyUSB0", func() (Connexion, error) { return Connexion{}, errors.New("port introuvable") }},
+		},
+		DossierJournaux: t.TempDir(), Periode: time.Hour, Maintenant: maintenant,
 	}, nil)
 }
 
@@ -68,7 +78,7 @@ func TestParcoursComplet(t *testing.T) {
 	c := controleur(t, v, false)
 	dessineTout(t, c) // avant connexion
 
-	c.Connecte()()
+	c.Demarre()()
 	c.ChoisitOnglet(OngletRalenti)
 	c.Rafraichit()
 	e, _ := c.Instantane()
@@ -130,7 +140,7 @@ func TestParcoursComplet(t *testing.T) {
 func TestMoteurFroidBloqueLesPaliers(t *testing.T) {
 	v := simu.NouveauVehicule(simu.AvecLiquide(25))
 	c := controleur(t, v, false)
-	c.Connecte()()
+	c.Demarre()()
 	c.OuvreRalenti()()
 	c.Rafraichit()
 	c.Palier(1)()
@@ -146,7 +156,7 @@ func TestMoteurFroidBloqueLesPaliers(t *testing.T) {
 func TestLectureSeule(t *testing.T) {
 	v := simu.NouveauVehicule(simu.AvecLiquide(85))
 	c := controleur(t, v, true)
-	c.Connecte()()
+	c.Demarre()()
 	c.OuvreRalenti()()
 	if e, _ := c.Instantane(); e.ralenti.Ouvert || !strings.Contains(dernier(c), "lecture seule") {
 		t.Errorf("réglage ouvert en lecture seule ; journal : %s", dernier(c))
@@ -167,12 +177,46 @@ func TestUneActionALaFois(t *testing.T) {
 }
 
 func TestErreurRepeteeNoteeUneFois(t *testing.T) {
-	c := controleur(t, simu.NouveauVehicule(), false)
+	v := simu.NouveauVehicule()
+	c := controleur(t, v, false)
+	c.Demarre()()
+	b := simu.NouveauBoitier(v)
+	c.mu.Lock()
+	c.cx.Session = session.Nouvelle(elm.NouvelAdaptateur(b), session.Options{})
+	c.mu.Unlock()
+	b.Close() // boîtier débranché : chaque lecture échoue
 	for range 3 {
-		c.Rafraichit() // boîtier non initialisé : la lecture échoue
+		c.Rafraichit()
 	}
 	e, _ := c.Instantane()
-	if n := len(e.journal); n > 1 {
+	if n := len(e.journal); n > 2 { // connexion, puis une seule erreur
+
 		t.Errorf("%d lignes au journal pour la même erreur : %v", n, e.journal)
+	}
+}
+
+func TestChangementDeBoitier(t *testing.T) {
+	v := simu.NouveauVehicule(simu.AvecLiquide(85))
+	c := controleur(t, v, false)
+	if noms := c.Sources(); len(noms) != 3 || noms[1] != "Simulateur · OBDLink EX" {
+		t.Fatalf("sources %v", noms)
+	}
+	c.Demarre()()
+	c.OuvreRalenti()()
+	c.ChoisitSource(1)()
+	c.Rafraichit()
+	e, _ := c.Instantane()
+	if !e.connecte || e.choix != 1 || e.boitier.Nom() != "OBDLink EX r1.1" || e.ralenti.Ouvert {
+		t.Fatalf("après changement : connecté %v, choix %d, boîtier %+v, ralenti %+v", e.connecte, e.choix, e.boitier, e.ralenti)
+	}
+	c.ChoisitSource(2)()
+	if e, _ = c.Instantane(); e.connecte || !strings.Contains(dernier(c), "port introuvable") {
+		t.Errorf("source en échec : connecté %v, journal %s", e.connecte, dernier(c))
+	}
+	c.Rafraichit() // aucun boîtier : ne doit pas paniquer
+	dessineTout(t, c)
+	c.ChoisitSource(0)()
+	if e, _ = c.Instantane(); !e.connecte || e.boitier.Nom() != "ELM327 v1.5" {
+		t.Errorf("retour au MS-327 : %+v", e.boitier)
 	}
 }

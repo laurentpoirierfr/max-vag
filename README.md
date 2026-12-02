@@ -16,6 +16,7 @@ les échanges constructeur n'ont pas été validés sur le calculateur réel.
 make build
 ./bin/max-vag                  # fenêtre graphique, moteur froid (25 °C)
 ./bin/max-vag -liquide 85      # moteur déjà chaud : le réglage est permis
+./bin/max-vag -boitier obdlink-ex  # démarre sur l'OBDLink EX simulé
 ./bin/max-vag -mesures         # une lecture, sans interface
 ./bin/max-vag -h               # toutes les options
 ```
@@ -37,16 +38,42 @@ Sans eux, le programme se compile quand même, mais seuls `-scan` et
 
 `.vscode/launch.json` fournit des configurations prêtes (F5) :
 « Simulateur · moteur chaud » ouvre la fenêtre avec le réglage permis ;
-« Simulateur sur port série + application » passe par un port série virtuel ;
+« Simulateur · OBDLink EX, moteur chaud » démarre sur l'OBDLink EX simulé ;
+« Simulateur sur port série + application » et « OBDLink EX simulé sur port
+série + application » passent par un port série virtuel ;
 « Boîtier réel · … » utilise le MS-327 sur `/dev/ttyUSB0`.
 
 ## La fenêtre
+
+### Choix du boîtier
+
+La liste déroulante « Boîtier », en haut de la fenêtre, propose :
+
+- **Simulateur · OBDMONSTER MS-327** : clone ELM327 v1.5, le boîtier retenu ;
+- **Simulateur · OBDLink EX** : puce STN2230, compatible ELM327 avec en plus les
+  commandes ST (identification `STI`/`STDI`, choix du protocole `STP`, envoi
+  de trames `STPX`), liaison USB plus rapide ;
+- **Port série · …** : chaque port détecté au lancement (`/dev/ttyUSB*`,
+  `/dev/ttyACM*`, `/dev/rfcomm*`, et `/tmp/max-vag-elm` de `max-vag-simu`),
+  toujours en lecture seule.
+
+Changer de boîtier ferme le précédent et se reconnecte au nouveau ; le journal
+et l'enregistrement en cours sont gardés. Un OBDLink est reconnu à sa réponse à
+`STDI`, affichée dans l'en-tête et l'onglet Identification.
+
+![Choix du boîtier](assets/7-choix-boitier.png)
+
+Les chaînes d'identification de l'OBDLink EX simulé suivent la documentation
+des puces STN, sans avoir été relevées sur un vrai boîtier ; le scan
+(`-scan`, qui envoie aussi `STI` et `STDI`) permettra de les confronter.
+
+### Les onglets
 
 Six onglets. Les mesures sont rafraîchies toutes les demi-secondes ; une seule
 action vers le calculateur à la fois, le pied de fenêtre affiche la dernière
 ligne du journal. Les captures ci-dessous viennent du simulateur, moteur chaud.
 
-### Tableau de bord
+#### Tableau de bord
 
 Régime, température du liquide, vitesse et tension ; courbe du régime (bleu)
 et de la consigne de ralenti (orange) sur la dernière minute ; indice de
@@ -54,7 +81,7 @@ vibrations, calculé par le simulateur seulement.
 
 ![Tableau de bord](assets/1-tableau.png)
 
-### Ralenti
+#### Ralenti
 
 L'onglet principal.
 
@@ -72,14 +99,14 @@ monter la consigne.
 
 ![Ralenti](assets/2-ralenti.png)
 
-### Blocs de mesure
+#### Blocs de mesure
 
 Blocs 001 (base), 003 (EGR et débit d'air), 011 (suralimentation) et 013
 (régularité), décodés et rafraîchis en continu.
 
 ![Blocs de mesure](assets/3-blocs.png)
 
-### Défauts
+#### Défauts
 
 Codes OBD génériques (mode 03) et codes constructeur du calculateur moteur,
 avec effacement. Sur le boîtier réel, seuls les défauts OBD peuvent être
@@ -87,14 +114,15 @@ effacés.
 
 ![Défauts](assets/4-defauts.png)
 
-### Identification
+#### Identification
 
-Boîtier, protocole détecté (`ATDPN`), tension à la prise, puis référence,
+Boîtier (`ATZ`, et pour un OBDLink le matériel `STDI` et la puce `STI`),
+protocole détecté (`ATDPN`), tension à la prise, puis référence,
 logiciel et codage du calculateur.
 
 ![Identification](assets/5-identification.png)
 
-### Journal
+#### Journal
 
 Événements de la séance, enregistrement des mesures et export CSV dans
 `journaux/` (instant, régime, consigne, liquide, vitesse, tension, vibrations),
@@ -126,12 +154,15 @@ doivent pas être envoyés au vrai calculateur avant d'avoir été validés.
 tester le vrai chemin série sans matériel :
 
 ```bash
-./bin/max-vag-simu -liquide 85 &          # crée /tmp/max-vag-elm
-./bin/max-vag -port /tmp/max-vag-elm      # se connecte comme à un vrai boîtier
+./bin/max-vag-simu -liquide 85 &                      # MS-327, crée /tmp/max-vag-elm
+./bin/max-vag-simu -boitier obdlink-ex -liquide 85 &  # ou l'OBDLink EX
+./bin/max-vag -port /tmp/max-vag-elm                  # se connecte comme à un vrai boîtier
+./bin/max-vag -port /tmp/max-vag-elm -scan            # STDI → OBDLink EX r1.1
 ```
 
-Dans VS Code, la configuration composée « Simulateur sur port série + application » lance les
-deux.
+Dans VS Code, les configurations composées « Simulateur sur port série +
+application » et « OBDLink EX simulé sur port série + application » lancent
+les deux.
 
 ## Matériel à acheter pour le vrai véhicule
 
@@ -189,7 +220,7 @@ après écriture. Trois codes d'accès faux bloquent le calculateur simulé.
 cmd/max-vag         point d'entrée, options, assemblage
 cmd/max-vag-simu    boîtier simulé exposé sur un port série virtuel
 internal/transport  liaison avec le boîtier : interface et port série
-internal/simu       boîtier ELM327 + moteur 1.9 TDI + calculateur simulés
+internal/simu       boîtiers MS-327 et OBDLink EX + moteur 1.9 TDI + calculateur simulés
 internal/elm        pilotage du boîtier (commandes AT, réponses hexadécimales)
 internal/obd        OBD générique : régime, température, vitesse, défauts
 internal/kwp        diagnostic constructeur : session, accès, blocs, adaptation

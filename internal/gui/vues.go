@@ -50,6 +50,7 @@ type Vue struct {
 	bConnecte, bOuvre, bPlus, bMoins, bOri widget.Clickable
 	bLireDef, bEffDef, bIdent              widget.Clickable
 	bEnreg, bExport                        widget.Clickable
+	choixBoitier                           listeDeroulante
 	bBlocs                                 [4]widget.Clickable
 	page, liste                            widget.List
 }
@@ -106,6 +107,9 @@ func (v *Vue) traiteClics(gtx C) {
 		if v.bBlocs[i].Clicked(gtx) {
 			v.c.ChoisitBloc(kwp.BlocsConnus[i].Numero)
 		}
+	}
+	if i, ok := v.choixBoitier.Choisi(gtx); ok {
+		v.c.ChoisitSource(i)
 	}
 	switch {
 	case v.bConnecte.Clicked(gtx):
@@ -208,24 +212,34 @@ func (v *Vue) titre(s string) layout.Widget { return v.texte(16, coulTexte, true
 func (v *Vue) entete(gtx C, e etat) D {
 	return layout.Inset{Top: 12, Bottom: 8, Left: 16, Right: 16}.Layout(gtx, func(gtx C) D {
 		etatConnexion, coul := "non connecté", coulAlerte
-		if e.connecte {
-			etatConnexion, coul = "connecté · "+e.boitier.Identifiant, coulBon
+		switch {
+		case e.occupe != "" && !e.connecte:
+			etatConnexion, coul = "connexion…", coulDiscret
+		case e.connecte:
+			etatConnexion, coul = "connecté · "+e.boitier.Nom(), coulBon
 		}
-		source := "T5 1.9 TDI 85 ch (AXC) · " + v.c.d.Source
-		if v.c.d.Session.LectureSeule() {
-			source += " · lecture seule"
+		vehicule := "T5 1.9 TDI 85 ch (AXC)"
+		if e.lectureSeule {
+			vehicule += " · lecture seule"
 		}
 		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 			layout.Rigid(v.texte(20, coulTexte, true, "max-vag")),
 			espace(12),
-			layout.Flexed(1, v.texte(13, coulDiscret, false, source)),
+			layout.Rigid(v.texte(13, coulDiscret, false, vehicule)),
+			espace(16),
+			layout.Rigid(v.texte(13, coulDiscret, false, "Boîtier")),
+			espace(8),
+			layout.Rigid(func(gtx C) D {
+				return v.choixBoitier.Layout(gtx, v, v.c.Sources(), e.choix, e.occupe == "")
+			}),
+			layout.Flexed(1, layout.Spacer{}.Layout),
 			layout.Rigid(v.texte(13, coul, true, etatConnexion)),
 			espace(12),
 			layout.Rigid(func(gtx C) D {
-				if e.connecte {
+				if e.connecte || e.choix < 0 {
 					return D{}
 				}
-				return v.bouton(gtx, &v.bConnecte, "Connecter", e.occupe == "")
+				return v.bouton(gtx, &v.bConnecte, "Reconnecter", e.occupe == "")
 			}),
 		)
 	})
@@ -314,7 +328,7 @@ func (v *Vue) ongletTableau(gtx C, e etat) D {
 			espace(12),
 		}, enfants...)
 	}
-	if v.c.d.Ressenti != nil {
+	if e.simule {
 		enfants = append(enfants, espace(12), layout.Rigid(func(gtx C) D { return v.carteVibrations(gtx, e) }))
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, enfants...)
@@ -359,7 +373,7 @@ func jauge(gtx C, f float64, coul color.NRGBA) D {
 
 func (v *Vue) ongletRalenti(gtx C, e etat) D {
 	r := e.ralenti
-	lectureSeule := v.c.d.Session.LectureSeule()
+	lectureSeule := e.lectureSeule
 	libre := e.connecte && e.occupe == ""
 	gauche := func(gtx C) D {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
@@ -386,7 +400,7 @@ func (v *Vue) ongletRalenti(gtx C, e etat) D {
 			espace(12),
 			layout.Rigid(func(gtx C) D { return v.carteRegularite(gtx, e) }),
 		}
-		if v.c.d.Ressenti != nil {
+		if e.simule {
 			enfants = append(enfants, espace(12), layout.Rigid(func(gtx C) D { return v.carteVibrations(gtx, e) }))
 		}
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx, enfants...)
@@ -607,7 +621,7 @@ func (v *Vue) ongletDefauts(gtx C, e etat) D {
 		}
 	}
 	remarque := "L'effacement remet à zéro les deux mémoires. Lisez et notez les codes avant."
-	if v.c.d.Session.LectureSeule() {
+	if e.lectureSeule {
 		remarque = "Lecture seule : seuls les défauts OBD peuvent être effacés."
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
@@ -657,7 +671,9 @@ func (v *Vue) ongletIdentification(gtx C, e etat) D {
 					layout.Rigid(v.titre("Boîtier et liaison")),
 					espace(8),
 					ligne("Boîtier", ou(e.connecte, b.Identifiant)),
-					ligne("Source", v.c.d.Source),
+					ligne("Matériel (STDI)", ou(e.connecte, b.Materiel)),
+					ligne("Puce (STI)", ou(e.connecte, b.Puce)),
+					ligne("Source", e.source),
 					ligne("Protocole (ATDPN)", ou(e.connecte, b.Protocole)),
 					ligne("Tension à la prise", ou(e.connecte, fmt.Sprintf("%.1f V", b.TensionV))),
 				)

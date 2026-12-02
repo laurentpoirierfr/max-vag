@@ -10,15 +10,18 @@ import (
 	"time"
 )
 
-// Boitier simule un boîtier OBD à puce ELM327 branché sur le véhicule.
+// Boitier simule un boîtier OBD compatible ELM327 branché sur le véhicule :
+// le MS-327 par défaut, ou un autre Modele (AvecModele).
 // Il implémente transport.Transport.
 type Boitier struct {
-	mu      sync.Mutex
-	ecu     *calculateur
-	latence time.Duration
-	echo    bool
-	espaces bool
-	ferme   bool
+	mu           sync.Mutex
+	ecu          *calculateur
+	modele       Modele
+	protocoleSTN string
+	latence      time.Duration
+	echo         bool
+	espaces      bool
+	ferme        bool
 }
 
 // OptionBoitier règle le boîtier simulé.
@@ -36,7 +39,7 @@ func AvecCodeAcces(code uint16) OptionBoitier {
 
 // NouveauBoitier branche un boîtier simulé sur le véhicule v.
 func NouveauBoitier(v *Vehicule, opts ...OptionBoitier) *Boitier {
-	b := &Boitier{ecu: &calculateur{v: v, code: CodeAccesDefaut}}
+	b := &Boitier{ecu: &calculateur{v: v, code: CodeAccesDefaut}, modele: ModeleMS327}
 	b.reinitialise()
 	for _, opt := range opts {
 		opt(b)
@@ -44,9 +47,13 @@ func NouveauBoitier(v *Vehicule, opts ...OptionBoitier) *Boitier {
 	return b
 }
 
+// Modele renvoie le boîtier imité.
+func (b *Boitier) Modele() Modele { return b.modele }
+
 func (b *Boitier) reinitialise() {
 	b.echo = true
 	b.espaces = true
+	b.protocoleSTN = "34" // le T5 répond en CAN 11 bits à 500 kbit/s
 }
 
 // Exchange traite une commande comme le ferait un ELM327.
@@ -65,9 +72,14 @@ func (b *Boitier) Exchange(ctx context.Context, commande string) (string, error)
 	}
 	cmd := strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(commande), " ", ""))
 	var rep string
-	if strings.HasPrefix(cmd, "AT") {
+	switch {
+	case strings.HasPrefix(cmd, "AT"):
 		rep = b.at(cmd[2:])
-	} else {
+	case strings.HasPrefix(cmd, "ST") && b.modele.STN:
+		rep = b.st(cmd[2:])
+	case strings.HasPrefix(cmd, "ST"):
+		rep = "?" // un ELM327 ne connaît pas les commandes ST
+	default:
 		rep = b.requete(cmd)
 	}
 	if b.echo {
@@ -88,11 +100,11 @@ func (b *Boitier) at(cmd string) string {
 	switch {
 	case cmd == "Z":
 		b.reinitialise()
-		return "\rELM327 v1.5"
+		return "\r" + b.modele.ATI
 	case cmd == "I":
-		return "ELM327 v1.5"
+		return b.modele.ATI
 	case cmd == "@1":
-		return "max-vag simulateur"
+		return b.modele.AT1
 	case cmd == "E0", cmd == "E1":
 		b.echo = cmd == "E1"
 	case cmd == "S0", cmd == "S1":
