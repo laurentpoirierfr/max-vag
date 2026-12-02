@@ -3,8 +3,8 @@
   // - dans le même processus (configurations « max-vag · … ») ;
   // - sur un port série virtuel, par max-vag-simu, pour passer par le vrai
   //   chemin série (configuration composée « Mock série + application »).
-  // Par défaut max-vag ouvre la fenêtre graphique (Gio) ; « -tui » garde
-  // l'interface Bubble Tea, qui a besoin d'un vrai terminal : integratedTerminal.
+  // max-vag ouvre une fenêtre graphique (Gio) ; les sorties texte (scan,
+  // lecture unique, max-vag-simu) vont dans le terminal intégré.
   "version": "0.2.0",
   "configurations": [
     {
@@ -40,40 +40,20 @@
       "args": ["-port", "/dev/ttyUSB0", "-journaux", "${workspaceFolder}/journaux"]
     },
     {
-      "name": "Terminal · moteur chaud (réglage permis)",
+      "name": "Fenêtre · boîtier lent (latence 300 ms)",
       "type": "go",
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-tui", "-liquide", "85", "-graine", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
-      "console": "integratedTerminal"
+      "args": ["-liquide", "85", "-latence", "300ms", "-sauvegardes", "${workspaceFolder}/sauvegardes"]
     },
     {
-      "name": "Terminal · moteur froid (garde-fou température)",
+      "name": "Fenêtre · mauvais code d'accès",
       "type": "go",
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-tui", "-liquide", "25", "-graine", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
-      "console": "integratedTerminal"
-    },
-    {
-      "name": "Terminal · boîtier lent (latence 300 ms)",
-      "type": "go",
-      "request": "launch",
-      "mode": "debug",
-      "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-tui", "-liquide", "85", "-latence", "300ms", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
-      "console": "integratedTerminal"
-    },
-    {
-      "name": "Terminal · mauvais code d'accès",
-      "type": "go",
-      "request": "launch",
-      "mode": "debug",
-      "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-tui", "-liquide", "85", "-code", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
-      "console": "integratedTerminal"
+      "args": ["-liquide", "85", "-code", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes"]
     },
     {
       "name": "max-vag-simu · boîtier simulé sur port série virtuel",
@@ -82,15 +62,6 @@
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag-simu",
       "args": ["-liquide", "85", "-lien", "/tmp/max-vag-elm"],
-      "console": "integratedTerminal"
-    },
-    {
-      "name": "Terminal · via le port série virtuel",
-      "type": "go",
-      "request": "launch",
-      "mode": "debug",
-      "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-tui", "-port", "/tmp/max-vag-elm"],
       "console": "integratedTerminal"
     },
     {
@@ -103,16 +74,7 @@
       "console": "integratedTerminal"
     },
     {
-      "name": "Terminal · boîtier réel en lecture seule (/dev/ttyUSB0)",
-      "type": "go",
-      "request": "launch",
-      "mode": "debug",
-      "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-tui", "-port", "/dev/ttyUSB0"],
-      "console": "integratedTerminal"
-    },
-    {
-      "name": "Terminal · une lecture sans interface",
+      "name": "max-vag · une lecture sans fenêtre",
       "type": "go",
       "request": "launch",
       "mode": "debug",
@@ -120,19 +82,11 @@
       "args": ["-mesures", "-liquide", "85"]
     },
     {
-      "name": "Tests · fenêtre : parcours complet hors écran",
+      "name": "Tests · parcours complet de la fenêtre, hors écran",
       "type": "go",
       "request": "launch",
       "mode": "test",
       "program": "${workspaceFolder}/internal/gui",
-      "args": ["-test.v"]
-    },
-    {
-      "name": "Tests · parcours de réglage dans l'interface terminal",
-      "type": "go",
-      "request": "launch",
-      "mode": "test",
-      "program": "${workspaceFolder}/internal/tui",
       "args": ["-test.v"]
     },
     {

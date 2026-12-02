@@ -1,6 +1,6 @@
 # max-vag
 
-Diagnostic OBD, en fenêtre graphique (Gio) ou en terminal (Bubble Tea), pour un VW Transporter T5 de 2005,
+Diagnostic OBD en fenêtre graphique ([Gio](https://gioui.org/)) pour un VW Transporter T5 de 2005,
 moteur 1.9 TDI 85 ch (code AXC), calculateur Bosch EDC16. Objectif premier : relever le ralenti
 par paliers pour réduire les vibrations après le montage d'un volant monomasse.
 
@@ -13,7 +13,6 @@ pour l'instant : aucune connexion à un vrai calculateur.
 make build
 ./bin/max-vag                  # fenêtre graphique, moteur froid (25 °C)
 ./bin/max-vag -liquide 85      # moteur déjà chaud : le réglage est permis
-./bin/max-vag -tui             # interface en terminal
 ./bin/max-vag -mesures         # une lecture, sans interface
 ./bin/max-vag -h               # toutes les options
 ```
@@ -28,8 +27,8 @@ sudo apt install gcc pkg-config libwayland-dev libx11-dev libx11-xcb-dev \
   libxcursor-dev libvulkan-dev
 ```
 
-Sans eux, le programme se compile quand même et bascule sur l'interface
-terminal.
+Sans eux, le programme se compile quand même, mais seuls `-scan` et
+`-mesures` fonctionnent : la fenêtre refuse de s'ouvrir.
 
 ### La fenêtre
 
@@ -48,7 +47,7 @@ Les boutons d'écriture restent grisés tant qu'un garde-fou n'est pas rempli.
 
 ```bash
 ./bin/max-vag -port /dev/ttyUSB0 -scan   # premier contact : réponses brutes, lecture seule
-./bin/max-vag -port /dev/ttyUSB0         # interface, en lecture seule
+./bin/max-vag -port /dev/ttyUSB0         # fenêtre, en lecture seule
 ```
 
 Le débit est détecté automatiquement (38 400, 115 200, 9 600… bauds) ; `-debit`
@@ -70,12 +69,8 @@ tester le vrai chemin série sans matériel :
 ./bin/max-vag -port /tmp/max-vag-elm      # se connecte comme à un vrai boîtier
 ```
 
-Dans VS Code, les configurations composées « Mock série + application » (fenêtre)
-et « Mock série + terminal » lancent les deux.
-
-Touches de l'interface terminal (`-tui`) : `p` ouvre la session et sauvegarde la valeur d'origine, `+` / `-`
-montent ou descendent d'un palier de 10 tr/min, `o` revient à l'origine, `d` lit
-les défauts, `e` les efface, `q` quitte.
+Dans VS Code, la configuration composée « Mock série + application » lance les
+deux.
 
 ## Matériel à acheter pour le vrai véhicule
 
@@ -142,7 +137,6 @@ internal/ralenti    plan par paliers, sauvegarde, écriture et relecture
 internal/session    toutes les fonctions du T5 derrière une API, lecture seule comprise
 internal/journal    enregistrement des mesures et export CSV
 internal/gui        fenêtre Gio : contrôleur testable sans écran, onglets, graphique
-internal/tui        interface Bubble Tea
 ```
 
 Les identifiants de blocs, leurs encodages, l'identification, la lecture des

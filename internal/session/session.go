@@ -1,6 +1,6 @@
 // Package session regroupe toutes les fonctions de diagnostic du T5 derrière
-// une seule API, avec ses garde-fous. Les interfaces (Gio, terminal) n'appellent
-// que ce paquet. Ses méthodes sont sûres pour un usage concurrent.
+// une seule API, avec ses garde-fous. L'interface graphique n'appelle que ce
+// paquet. Ses méthodes sont sûres pour un usage concurrent.
 package session
 
 import (
