@@ -20,9 +20,12 @@ import (
 )
 
 // TestCapture dessine chaque onglet sur le GPU, hors écran. Il est sauté
-// quand aucun contexte EGL n'est disponible. Avec MAX_VAG_CAPTURES=dossier,
-// il y enregistre une image PNG par onglet.
+// quand aucun contexte EGL n'est disponible. Avec MAX_VAG_CAPTURES=dossier
+// (chemin absolu), il y enregistre une image PNG par onglet : ce sont les
+// captures du README, régénérées par « make captures ».
 func TestCapture(t *testing.T) {
+	dossier := os.Getenv("MAX_VAG_CAPTURES")
+	t.Chdir(t.TempDir()) // chemins courts à l'écran : sauvegardes/, journaux/
 	taille := image.Pt(1180, 780)
 	fenetre, err := headless.NewWindow(taille.X, taille.Y)
 	if err != nil {
@@ -30,27 +33,32 @@ func TestCapture(t *testing.T) {
 	}
 	defer fenetre.Release()
 
-	v := simu.NouveauVehicule(simu.AvecLiquide(85), simu.AvecGraine(1))
+	// Une seule horloge pour le moteur simulé, la session et l'interface :
+	// le régime suit la consigne comme sur une vraie séance.
 	debut := time.Date(2026, 12, 2, 10, 0, 0, 0, time.Local)
 	instant := debut
-	c := controleurHorloge(t, v, false, func() time.Time { return instant })
+	horloge := func() time.Time { return instant }
+	v := simu.NouveauVehicule(simu.AvecLiquide(85), simu.AvecGraine(1), simu.AvecHorloge(horloge))
+	c := controleurHorloge(t, v, false, horloge, "sauvegardes")
+	c.d.DossierJournaux = "journaux"
 	c.Connecte()()
 	c.OuvreRalenti()()
 	c.LitDefauts()()
 	c.LitIdentification()()
-	for i := range 100 {
+	c.BasculeEnregistrement()
+	for i := range 120 {
 		instant = debut.Add(time.Duration(i) * 500 * time.Millisecond)
-		if i == 30 || i == 60 {
+		if i == 20 || i == 50 || i == 80 {
 			c.Palier(1)()
 		}
 		c.ChoisitOnglet(OngletRalenti)
 		c.Rafraichit()
 	}
+	c.BasculeEnregistrement()
 	c.ChoisitBloc(3)
 	c.ChoisitOnglet(OngletBlocs)
 	c.Rafraichit()
 
-	dossier := os.Getenv("MAX_VAG_CAPTURES")
 	vue := NouvelleVue(c)
 	for o := range nbOnglets {
 		c.ChoisitOnglet(o)

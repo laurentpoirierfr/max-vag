@@ -3,7 +3,7 @@ GOLANGCI_IMAGE := docker.io/golangci/golangci-lint:v2.15.0
 # Podman sans root : keep-id garde l'identité de l'utilisateur dans le conteneur.
 CONTAINER_USER := $(if $(shell docker --version 2>/dev/null | grep -i podman),--userns=keep-id,--user $(shell id -u):$(shell id -g))
 
-.PHONY: help build test check lint vuln cover clean
+.PHONY: help build test check lint vuln cover captures clean
 
 ## help : liste les cibles
 help:
@@ -38,6 +38,11 @@ vuln:
 cover:
 	go test -coverprofile=coverage.out ./...
 	go tool cover -html=coverage.out -o coverage.html
+
+## captures : régénère les captures d'écran du README dans assets/ (cgo et EGL)
+captures:
+	mkdir -p assets
+	MAX_VAG_CAPTURES=$(CURDIR)/assets go test -count=1 -run TestCapture ./internal/gui
 
 ## clean : supprime les fichiers produits
 clean:

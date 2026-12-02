@@ -4,8 +4,11 @@ Diagnostic OBD en fenêtre graphique ([Gio](https://gioui.org/)) pour un VW Tran
 moteur 1.9 TDI 85 ch (code AXC), calculateur Bosch EDC16. Objectif premier : relever le ralenti
 par paliers pour réduire les vibrations après le montage d'un volant monomasse.
 
-Le boîtier OBD (ELM327 / OBDLink) et le véhicule sont **entièrement simulés**
-pour l'instant : aucune connexion à un vrai calculateur.
+Sans l'option `-port`, le boîtier OBD (ELM327) et le véhicule sont **entièrement
+simulés**. Avec le vrai boîtier, l'application reste en lecture seule tant que
+les échanges constructeur n'ont pas été validés sur le calculateur réel.
+
+![Onglet Ralenti : consigne relevée par paliers de 10 tr/min, garde-fous remplis, régime qui suit la consigne](assets/2-ralenti.png)
 
 ## Lancer
 
@@ -30,20 +33,78 @@ sudo apt install gcc pkg-config libwayland-dev libx11-dev libx11-xcb-dev \
 Sans eux, le programme se compile quand même, mais seuls `-scan` et
 `-mesures` fonctionnent : la fenêtre refuse de s'ouvrir.
 
-### La fenêtre
+### Lancer depuis VS Code
 
-| Onglet | Contenu |
-| --- | --- |
-| Tableau de bord | régime, liquide, vitesse, tension ; courbe du régime sur une minute ; vibrations (simulateur seulement) |
-| **Ralenti** | ouverture du réglage (code d'accès, sauvegarde de l'origine), boutons − 10 / + 10 / retour à l'origine, garde-fous cochés en direct, courbe régime et consigne, régularité par cylindre (bloc 013) |
-| Blocs de mesure | blocs 001 (base), 003 (EGR et débit d'air), 011 (turbo), 013 (régularité), rafraîchis en continu |
-| Défauts | codes OBD (mode 03) et constructeur, effacement |
-| Identification | boîtier, protocole, tension, référence et logiciel du calculateur |
-| Journal | événements, enregistrement des mesures et export CSV (`journaux/`) |
+`.vscode/launch.json` fournit des configurations prêtes (F5) :
+« Simulateur · moteur chaud » ouvre la fenêtre avec le réglage permis ;
+« Simulateur sur port série + application » passe par un port série virtuel ;
+« Boîtier réel · … » utilise le MS-327 sur `/dev/ttyUSB0`.
 
-Les boutons d'écriture restent grisés tant qu'un garde-fou n'est pas rempli.
+## La fenêtre
 
-### Avec le vrai boîtier (OBDMONSTER MS-327, commutateur sur HS-CAN)
+Six onglets. Les mesures sont rafraîchies toutes les demi-secondes ; une seule
+action vers le calculateur à la fois, le pied de fenêtre affiche la dernière
+ligne du journal. Les captures ci-dessous viennent du simulateur, moteur chaud.
+
+### Tableau de bord
+
+Régime, température du liquide, vitesse et tension ; courbe du régime (bleu)
+et de la consigne de ralenti (orange) sur la dernière minute ; indice de
+vibrations, calculé par le simulateur seulement.
+
+![Tableau de bord](assets/1-tableau.png)
+
+### Ralenti
+
+L'onglet principal.
+
+1. **Ouvrir le réglage** : connexion au calculateur avec le code d'accès,
+   lecture de la consigne d'origine et sauvegarde dans `sauvegardes/`.
+2. **+ 10 / − 10** : un palier à la fois, entre l'origine et l'origine
+   + 150 tr/min. Chaque écriture est relue.
+3. **Revenir à l'origine** remet la valeur sauvegardée.
+
+Les quatre garde-fous sont vérifiés en direct (pastille verte ou rouge) ; tant
+qu'un seul manque, les boutons d'écriture restent grisés. La régularité de
+marche (bloc 013) montre l'écart de débit par cylindre : un injecteur pompe
+déréglé donne les mêmes vibrations qu'un ralenti trop bas, à vérifier avant de
+monter la consigne.
+
+![Ralenti](assets/2-ralenti.png)
+
+### Blocs de mesure
+
+Blocs 001 (base), 003 (EGR et débit d'air), 011 (suralimentation) et 013
+(régularité), décodés et rafraîchis en continu.
+
+![Blocs de mesure](assets/3-blocs.png)
+
+### Défauts
+
+Codes OBD génériques (mode 03) et codes constructeur du calculateur moteur,
+avec effacement. Sur le boîtier réel, seuls les défauts OBD peuvent être
+effacés.
+
+![Défauts](assets/4-defauts.png)
+
+### Identification
+
+Boîtier, protocole détecté (`ATDPN`), tension à la prise, puis référence,
+logiciel et codage du calculateur.
+
+![Identification](assets/5-identification.png)
+
+### Journal
+
+Événements de la séance, enregistrement des mesures et export CSV dans
+`journaux/` (instant, régime, consigne, liquide, vitesse, tension, vibrations),
+pour comparer les paliers à tête reposée.
+
+![Journal](assets/6-journal.png)
+
+Les captures se régénèrent avec `make captures` (rendu GPU hors écran).
+
+## Avec le vrai boîtier (OBDMONSTER MS-327, commutateur sur HS-CAN)
 
 ```bash
 ./bin/max-vag -port /dev/ttyUSB0 -scan   # premier contact : réponses brutes, lecture seule
@@ -59,7 +120,7 @@ constructeur sont bloqués** : les codes de service,
 le canal d'adaptation et le calcul de la clé du simulateur sont provisoires et ne
 doivent pas être envoyés au vrai calculateur avant d'avoir été validés.
 
-### Le boîtier simulé sur un port série virtuel
+## Le boîtier simulé sur un port série virtuel
 
 `max-vag-simu` expose le boîtier simulé sur un pseudo-terminal (Linux) pour
 tester le vrai chemin série sans matériel :
@@ -113,7 +174,7 @@ Comparatif officiel des protocoles par modèle OBDLink :
 
 Sous Linux, l'OBDLink EX et le câble KKL apparaissent normalement comme un port série
 (`/dev/ttyUSB0` ou voisin) ; l'OBDLink MX+ s'appaire en Bluetooth puis se lie à
-`/dev/rfcomm0`. Ces transports réels restent à écrire dans `internal/transport`.
+`/dev/rfcomm0`, utilisable lui aussi avec `-port`.
 
 ## Garde-fous avant écriture
 
@@ -137,6 +198,7 @@ internal/ralenti    plan par paliers, sauvegarde, écriture et relecture
 internal/session    toutes les fonctions du T5 derrière une API, lecture seule comprise
 internal/journal    enregistrement des mesures et export CSV
 internal/gui        fenêtre Gio : contrôleur testable sans écran, onglets, graphique
+assets              captures d'écran du README (make captures)
 ```
 
 Les identifiants de blocs, leurs encodages, l'identification, la lecture des
@@ -149,6 +211,7 @@ avant de brancher un vrai boîtier.
 ```bash
 make check   # formatage, analyse statique et tests
 make lint    # golangci-lint (dans un conteneur, sans cgo)
+make captures # captures d'écran du README dans assets/
 make vuln    # vulnérabilités des dépendances
 ```
 

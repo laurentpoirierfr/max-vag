@@ -17,3 +17,4 @@ coverage.*
 # Sauvegardes des valeurs d'origine du calculateur
 sauvegardes/
 journaux/
+__debug_bin*

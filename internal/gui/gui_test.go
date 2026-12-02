@@ -20,13 +20,13 @@ import (
 )
 
 func controleur(t *testing.T, v *simu.Vehicule, lectureSeule bool) *Controleur {
-	return controleurHorloge(t, v, lectureSeule, time.Now)
+	return controleurHorloge(t, v, lectureSeule, time.Now, t.TempDir())
 }
 
-func controleurHorloge(t *testing.T, v *simu.Vehicule, lectureSeule bool, maintenant func() time.Time) *Controleur {
+func controleurHorloge(t *testing.T, v *simu.Vehicule, lectureSeule bool, maintenant func() time.Time, sauvegardes string) *Controleur {
 	t.Helper()
 	s := session.Nouvelle(elm.NouvelAdaptateur(simu.NouveauBoitier(v)), session.Options{
-		LectureSeule: lectureSeule, CodeAcces: simu.CodeAccesDefaut, DossierSauvegardes: t.TempDir(),
+		LectureSeule: lectureSeule, CodeAcces: simu.CodeAccesDefaut, DossierSauvegardes: sauvegardes,
 		Maintenant: maintenant,
 	})
 	return NouveauControleur(Dependances{
