@@ -69,7 +69,7 @@ tester le vrai chemin série sans matériel :
 ./bin/max-vag -port /tmp/max-vag-elm      # se connecte comme à un vrai boîtier
 ```
 
-Dans VS Code, la configuration composée « Mock série + application » lance les
+Dans VS Code, la configuration composée « Simulateur sur port série + application » lance les
 deux.
 
 ## Matériel à acheter pour le vrai véhicule
