@@ -23,10 +23,12 @@ check:
 	go vet ./...
 	go test -short ./...
 
-## lint : golangci-lint, dans son conteneur (rien à installer)
+## lint : golangci-lint, dans son conteneur (rien à installer), sans cgo.
+# Le conteneur n'a pas les en-têtes de Gio : fenetre.go n'y est pas analysé,
+# la CI le couvre.
 lint:
 	docker run --rm --volume "$(CURDIR):/app" --workdir /app $(CONTAINER_USER) -e HOME=/tmp \
-		-e GOFLAGS=-buildvcs=false $(GOLANGCI_IMAGE) golangci-lint run ./...
+		-e CGO_ENABLED=0 -e GOFLAGS=-buildvcs=false $(GOLANGCI_IMAGE) golangci-lint run ./...
 
 ## vuln : vulnérabilités connues des dépendances
 vuln:

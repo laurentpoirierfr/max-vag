@@ -38,6 +38,8 @@ type Vehicule struct {
 	consigne uint16
 	ecarts   [4]float64
 	defauts  []uint16
+	// defautsVAG sont les codes défaut constructeur, à 5 chiffres.
+	defautsVAG []uint16
 }
 
 // OptionVehicule règle le véhicule simulé.
@@ -73,6 +75,8 @@ func NouveauVehicule(opts ...OptionVehicule) *Vehicule {
 		consigne: RalentiOrigine,
 		ecarts:   [4]float64{0.42, -0.31, 0.18, -0.29},
 		defauts:  []uint16{0x0380}, // P0380 : circuit de préchauffage
+		// Codes constructeur fictifs, pour l'affichage.
+		defautsVAG: []uint16{16785, 18058},
 	}
 	AvecGraine(1)(v)
 	for _, opt := range opts {
@@ -150,6 +154,20 @@ func (v *Vehicule) EffaceDefauts() {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	v.defauts = nil
+}
+
+// DefautsConstructeur renvoie les codes défaut constructeur mémorisés.
+func (v *Vehicule) DefautsConstructeur() []uint16 {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return append([]uint16(nil), v.defautsVAG...)
+}
+
+// EffaceDefautsConstructeur vide la mémoire de défauts constructeur.
+func (v *Vehicule) EffaceDefautsConstructeur() {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.defautsVAG = nil
 }
 
 // Consigne renvoie la consigne de ralenti, en tr/min.

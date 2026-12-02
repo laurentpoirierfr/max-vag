@@ -1,5 +1,6 @@
-// Command max-vag : diagnostic OBD en terminal pour VW Transporter T5 1.9 TDI.
-// Le boîtier OBD et le véhicule sont simulés.
+// Command max-vag : diagnostic OBD pour VW Transporter T5 1.9 TDI, en
+// interface graphique (Gio) ou en terminal (-tui). Sans -port, le boîtier OBD
+// et le véhicule sont simulés.
 package main
 
 import (
@@ -14,8 +15,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/laurentpoirierfr/max-vag/internal/elm"
+	"github.com/laurentpoirierfr/max-vag/internal/gui"
 	"github.com/laurentpoirierfr/max-vag/internal/kwp"
 	"github.com/laurentpoirierfr/max-vag/internal/obd"
+	"github.com/laurentpoirierfr/max-vag/internal/session"
 	"github.com/laurentpoirierfr/max-vag/internal/simu"
 	"github.com/laurentpoirierfr/max-vag/internal/transport"
 	"github.com/laurentpoirierfr/max-vag/internal/tui"
@@ -45,6 +48,8 @@ func run(args []string, entree io.Reader, sortie io.Writer) error {
 	sauvegardes := fs.String("sauvegardes", "sauvegardes", "dossier des sauvegardes de valeurs d'origine")
 	nomPort := fs.String("port", "", "port série du vrai boîtier (ex. /dev/ttyUSB0) ; vide = boîtier simulé")
 	debit := fs.Int("debit", 0, "débit du port série en bauds ; 0 = détection automatique")
+	terminal := fs.Bool("tui", false, "interface en terminal (Bubble Tea) au lieu de la fenêtre graphique")
+	journaux := fs.String("journaux", "journaux", "dossier des exports CSV de l'interface graphique")
 	scan := fs.Bool("scan", false, "premier contact : envoie des commandes de lecture et affiche les réponses brutes")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -81,6 +86,19 @@ func run(args []string, entree io.Reader, sortie io.Writer) error {
 		return scanner(adaptateur, sortie)
 	case *uneMesure:
 		return mesures(adaptateur, clientOBD, sortie)
+	}
+
+	if !*terminal {
+		if gui.Disponible {
+			gui.Lance(gui.Dependances{
+				Session: session.Nouvelle(adaptateur, session.Options{
+					LectureSeule: deps.LectureSeule, CodeAcces: deps.CodeAcces, DossierSauvegardes: *sauvegardes,
+				}),
+				Source: deps.Source, Ressenti: deps.Ressenti, DossierJournaux: *journaux,
+			})
+			return nil // jamais atteint : Lance termine le programme
+		}
+		fmt.Fprintln(os.Stderr, "max-vag : interface graphique non compilée (cgo absent), passage en terminal")
 	}
 
 	deps.Adaptateur, deps.OBD, deps.KWP = adaptateur, clientOBD, kwp.NouveauClient(adaptateur)

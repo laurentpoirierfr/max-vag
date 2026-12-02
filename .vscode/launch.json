@@ -3,43 +3,76 @@
   // - dans le même processus (configurations « max-vag · … ») ;
   // - sur un port série virtuel, par max-vag-simu, pour passer par le vrai
   //   chemin série (configuration composée « Mock série + application »).
-  // L'interface Bubble Tea a besoin d'un vrai terminal : integratedTerminal.
+  // Par défaut max-vag ouvre la fenêtre graphique (Gio) ; « -tui » garde
+  // l'interface Bubble Tea, qui a besoin d'un vrai terminal : integratedTerminal.
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "max-vag · moteur chaud (réglage permis)",
+      "name": "Fenêtre · moteur chaud (réglage permis)",
       "type": "go",
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-liquide", "85", "-graine", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
+      "args": ["-liquide", "85", "-graine", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes", "-journaux", "${workspaceFolder}/journaux"]
+    },
+    {
+      "name": "Fenêtre · moteur froid (garde-fou température)",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "args": ["-liquide", "25", "-graine", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes", "-journaux", "${workspaceFolder}/journaux"]
+    },
+    {
+      "name": "Fenêtre · via le port série virtuel",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "args": ["-port", "/tmp/max-vag-elm", "-journaux", "${workspaceFolder}/journaux"]
+    },
+    {
+      "name": "Fenêtre · boîtier réel en lecture seule (/dev/ttyUSB0)",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "args": ["-port", "/dev/ttyUSB0", "-journaux", "${workspaceFolder}/journaux"]
+    },
+    {
+      "name": "Terminal · moteur chaud (réglage permis)",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "args": ["-tui", "-liquide", "85", "-graine", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
       "console": "integratedTerminal"
     },
     {
-      "name": "max-vag · moteur froid (garde-fou température)",
+      "name": "Terminal · moteur froid (garde-fou température)",
       "type": "go",
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-liquide", "25", "-graine", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
+      "args": ["-tui", "-liquide", "25", "-graine", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
       "console": "integratedTerminal"
     },
     {
-      "name": "max-vag · boîtier lent (latence 300 ms)",
+      "name": "Terminal · boîtier lent (latence 300 ms)",
       "type": "go",
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-liquide", "85", "-latence", "300ms", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
+      "args": ["-tui", "-liquide", "85", "-latence", "300ms", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
       "console": "integratedTerminal"
     },
     {
-      "name": "max-vag · mauvais code d'accès",
+      "name": "Terminal · mauvais code d'accès",
       "type": "go",
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-liquide", "85", "-code", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
+      "args": ["-tui", "-liquide", "85", "-code", "1", "-sauvegardes", "${workspaceFolder}/sauvegardes"],
       "console": "integratedTerminal"
     },
     {
@@ -52,12 +85,12 @@
       "console": "integratedTerminal"
     },
     {
-      "name": "max-vag · via le port série virtuel",
+      "name": "Terminal · via le port série virtuel",
       "type": "go",
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-port", "/tmp/max-vag-elm"],
+      "args": ["-tui", "-port", "/tmp/max-vag-elm"],
       "console": "integratedTerminal"
     },
     {
@@ -70,16 +103,16 @@
       "console": "integratedTerminal"
     },
     {
-      "name": "Boîtier réel · interface en lecture seule (/dev/ttyUSB0)",
+      "name": "Terminal · boîtier réel en lecture seule (/dev/ttyUSB0)",
       "type": "go",
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/cmd/max-vag",
-      "args": ["-port", "/dev/ttyUSB0"],
+      "args": ["-tui", "-port", "/dev/ttyUSB0"],
       "console": "integratedTerminal"
     },
     {
-      "name": "max-vag · une lecture sans interface",
+      "name": "Terminal · une lecture sans interface",
       "type": "go",
       "request": "launch",
       "mode": "debug",
@@ -87,7 +120,15 @@
       "args": ["-mesures", "-liquide", "85"]
     },
     {
-      "name": "Tests · parcours de réglage dans l'interface",
+      "name": "Tests · fenêtre : parcours complet hors écran",
+      "type": "go",
+      "request": "launch",
+      "mode": "test",
+      "program": "${workspaceFolder}/internal/gui",
+      "args": ["-test.v"]
+    },
+    {
+      "name": "Tests · parcours de réglage dans l'interface terminal",
       "type": "go",
       "request": "launch",
       "mode": "test",
