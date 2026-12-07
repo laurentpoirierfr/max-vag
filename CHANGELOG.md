@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.1.1 (2026-12-07)
+
+### Corrections
+
+- Port série : l'application ne plante plus quand le rafraîchissement des
+  mesures interroge un boîtier qu'un changement de source vient de fermer.
+
 ## 0.1.0 (2026-12-07)
 
 Première version : diagnostic d'un VW Transporter T5 1.9 TDI 85 ch (AXC) et
