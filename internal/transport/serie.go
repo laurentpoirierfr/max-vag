@@ -82,6 +82,11 @@ func DetecteSerie(ctx context.Context, nom string) (*Serie, error) {
 func (s *Serie) Exchange(ctx context.Context, commande string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	// Le rafraîchissement des mesures peut encore tenir ce boîtier quand un
+	// changement de source vient de le fermer.
+	if s.p == nil {
+		return "", fmt.Errorf("%q sur %s : port fermé", commande, s.Nom)
+	}
 	if _, ok := ctx.Deadline(); !ok {
 		var annule context.CancelFunc
 		ctx, annule = context.WithTimeout(ctx, DelaiParDefaut)
