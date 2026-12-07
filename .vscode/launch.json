@@ -1,0 +1,166 @@
+{
+  // Lancer max-vag depuis VS Code (F5, ou « Exécuter et déboguer »).
+  //
+  // max-vag ouvre une fenêtre Gio : il faut cgo et les en-têtes Wayland, X11
+  // et EGL (voir le README). CGO_ENABLED=1 fait échouer la compilation, avec
+  // un message clair, s'ils manquent.
+  //
+  // Le répertoire de travail est la racine du projet : les sauvegardes du
+  // ralenti vont dans sauvegardes/, les exports CSV dans journaux/.
+  //
+  // Dans la fenêtre, la liste déroulante « Boîtier » passe d'un simulateur à
+  // l'autre (MS-327, OBDLink EX) ou à un port série détecté ; « -boitier »
+  // choisit le simulateur ouvert au démarrage.
+  //
+  // Deux façons de simuler le boîtier OBD et le véhicule :
+  // - dans le même processus (configurations « Simulateur · … ») ;
+  // - sur un port série virtuel, par max-vag-simu, pour passer par le vrai
+  //   chemin série (configuration composée « Simulateur sur port série + application »).
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Simulateur · moteur chaud (réglage du ralenti permis)",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "cwd": "${workspaceFolder}",
+      "env": { "CGO_ENABLED": "1" },
+      "args": ["-liquide", "85", "-graine", "1"]
+    },
+    {
+      "name": "Simulateur · OBDLink EX, moteur chaud",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "cwd": "${workspaceFolder}",
+      "env": { "CGO_ENABLED": "1" },
+      "args": ["-boitier", "obdlink-ex", "-liquide", "85", "-graine", "1"]
+    },
+    {
+      "name": "Simulateur · moteur froid (garde-fou température)",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "cwd": "${workspaceFolder}",
+      "env": { "CGO_ENABLED": "1" },
+      "args": ["-liquide", "25", "-graine", "1"]
+    },
+    {
+      "name": "Simulateur · boîtier lent (latence 300 ms)",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "cwd": "${workspaceFolder}",
+      "env": { "CGO_ENABLED": "1" },
+      "args": ["-liquide", "85", "-latence", "300ms"]
+    },
+    {
+      "name": "Simulateur · mauvais code d'accès",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "cwd": "${workspaceFolder}",
+      "env": { "CGO_ENABLED": "1" },
+      "args": ["-liquide", "85", "-code", "1"]
+    },
+    {
+      "name": "max-vag-simu · boîtier simulé sur port série virtuel",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag-simu",
+      "cwd": "${workspaceFolder}",
+      "args": ["-liquide", "85", "-lien", "/tmp/max-vag-elm"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "max-vag-simu · OBDLink EX simulé sur port série virtuel",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag-simu",
+      "cwd": "${workspaceFolder}",
+      "args": ["-boitier", "obdlink-ex", "-liquide", "85", "-lien", "/tmp/max-vag-elm"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Application · port série virtuel (/tmp/max-vag-elm)",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "cwd": "${workspaceFolder}",
+      "env": { "CGO_ENABLED": "1" },
+      "args": ["-port", "/tmp/max-vag-elm"]
+    },
+    {
+      "name": "Boîtier réel · application en lecture seule (/dev/ttyUSB0)",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "cwd": "${workspaceFolder}",
+      "env": { "CGO_ENABLED": "1" },
+      "args": ["-port", "/dev/ttyUSB0"]
+    },
+    {
+      "name": "Boîtier réel · scan de premier contact (/dev/ttyUSB0)",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "cwd": "${workspaceFolder}",
+      "args": ["-port", "/dev/ttyUSB0", "-scan"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Simulateur · une lecture sans fenêtre",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/max-vag",
+      "cwd": "${workspaceFolder}",
+      "args": ["-mesures", "-liquide", "85"],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Tests · parcours complet de la fenêtre, hors écran",
+      "type": "go",
+      "request": "launch",
+      "mode": "test",
+      "program": "${workspaceFolder}/internal/gui",
+      "args": ["-test.v"]
+    },
+    {
+      "name": "Tests · paquet du fichier ouvert",
+      "type": "go",
+      "request": "launch",
+      "mode": "test",
+      "program": "${fileDirname}",
+      "args": ["-test.v"]
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Simulateur sur port série + application",
+      "configurations": [
+        "max-vag-simu · boîtier simulé sur port série virtuel",
+        "Application · port série virtuel (/tmp/max-vag-elm)"
+      ],
+      "stopAll": true
+    },
+    {
+      "name": "OBDLink EX simulé sur port série + application",
+      "configurations": [
+        "max-vag-simu · OBDLink EX simulé sur port série virtuel",
+        "Application · port série virtuel (/tmp/max-vag-elm)"
+      ],
+      "stopAll": true
+    }
+  ]
+}

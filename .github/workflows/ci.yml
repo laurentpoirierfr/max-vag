@@ -23,6 +23,12 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: Dépendances système de Gio (cgo, Wayland, X11, EGL)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc pkg-config libwayland-dev \
+            libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libgles2-mesa-dev \
+            libegl1-mesa-dev libffi-dev libxcursor-dev libvulkan-dev
 
       - name: Formatage (gofmt)
         run: |
@@ -50,6 +56,12 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: Dépendances système de Gio (cgo, Wayland, X11, EGL)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc pkg-config libwayland-dev \
+            libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libgles2-mesa-dev \
+            libegl1-mesa-dev libffi-dev libxcursor-dev libvulkan-dev
       - uses: golangci/golangci-lint-action@v9
         with:
           version: v2.15.0
