@@ -82,6 +82,15 @@ func TestClose(t *testing.T) {
 	}
 }
 
+func TestExchangeApresClose(t *testing.T) {
+	f := &faux{}
+	s, _ := nouvelleSerie(f, "faux", 38400)
+	_ = s.Close()
+	if _, err := s.Exchange(context.Background(), "ATRV"); err == nil {
+		t.Error("échange accepté sur un port fermé")
+	}
+}
+
 func TestPortAbsent(t *testing.T) {
 	if _, err := DetecteSerie(context.Background(), "/dev/max-vag-absent"); err == nil {
 		t.Error("port absent accepté")
