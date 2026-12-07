@@ -18,3 +18,5 @@ coverage.*
 sauvegardes/
 journaux/
 __debug_bin*
+
+claude.sh
