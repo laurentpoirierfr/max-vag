@@ -3,6 +3,10 @@ GOLANGCI_IMAGE := docker.io/golangci/golangci-lint:v2.15.0
 # Podman sans root : keep-id garde l'identité de l'utilisateur dans le conteneur.
 CONTAINER_USER := $(if $(shell docker --version 2>/dev/null | grep -i podman),--userns=keep-id,--user $(shell id -u):$(shell id -g))
 
+# Version inscrite dans les binaires (max-vag -version) : l'étiquette git.
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+LDFLAGS := -X main.version=$(VERSION)
+
 .PHONY: help build test check lint vuln cover captures clean
 
 ## help : liste les cibles
@@ -11,7 +15,7 @@ help:
 
 ## build : compile les programmes dans bin/
 build:
-	go build -o bin/ ./cmd/...
+	go build -ldflags "$(LDFLAGS)" -o bin/ ./cmd/...
 
 ## test : lance tous les tests
 test:
